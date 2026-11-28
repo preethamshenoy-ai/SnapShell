@@ -143,6 +143,13 @@ public sealed class ShelfPersistenceService
                 Color = ShelfColor.OceanBlue
             });
         }
+        else
+        {
+            foreach (ShelfCollection shelf in state.Shelves)
+            {
+                shelf.Items ??= [];
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(state.ActiveShelfId) ||
             !state.Shelves.Any(s => s.Id == state.ActiveShelfId))
