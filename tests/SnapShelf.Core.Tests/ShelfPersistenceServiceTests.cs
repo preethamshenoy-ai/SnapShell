@@ -52,6 +52,32 @@ public sealed class ShelfPersistenceServiceTests : IDisposable
         Assert.True(reloaded.Settings.DeveloperProPreviewUnlocked);
     }
 
+    [Fact]
+    public void Load_NormalizesNullShelfItems()
+    {
+        string statePath = Path.Combine(_tempDir, "null-items.json");
+        File.WriteAllText(statePath, """
+        {
+          "ActiveShelfId": "quick",
+          "Shelves": [
+            {
+              "Id": "quick",
+              "Name": "Quick Shelf",
+              "Color": 0,
+              "Items": null
+            }
+          ],
+          "Settings": {}
+        }
+        """);
+
+        ShelfPersistenceService service = new(statePath);
+        PersistedShelfState reloaded = service.Load();
+
+        Assert.NotNull(reloaded.Shelves[0].Items);
+        Assert.Empty(reloaded.Shelves[0].Items);
+    }
+
 
     public void Dispose()
     {

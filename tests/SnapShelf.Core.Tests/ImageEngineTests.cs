@@ -48,6 +48,26 @@ public sealed class ImageEngineTests : IDisposable
         Assert.Equal(600, decoded.Height);
     }
 
+    [Fact]
+    public async Task ConvertSingleAsync_PreservesExifWhenRequested()
+    {
+        string inputWithExif = CreateJpegWithFakeExifSegment(Path.Combine(_tempDir, "preserve_exif.jpg"), 800, 600);
+        string outDir = Path.Combine(_tempDir, "preserved");
+
+        ImageEngine engine = new();
+        ImageConvertResult result = await engine.ConvertSingleAsync(
+            inputWithExif,
+            outDir,
+            ImageTargetFormat.Jpg,
+            quality: 80,
+            stripExif: false,
+            maxDimensionPx: 400);
+
+        byte[] preservedBytes = await File.ReadAllBytesAsync(result.OutputPath);
+        Assert.True(IndexOfBytes(preservedBytes, "GPS_LAT_12_97"u8.ToArray()) >= 0);
+        Assert.True(IndexOfBytes(preservedBytes, "Exif"u8.ToArray()) >= 0);
+    }
+
 
     private static string CreateJpegWithFakeExifSegment(string path, int w, int h)
     {

@@ -58,6 +58,7 @@ public sealed class ImageEngine
         int? maxDimensionPx = null,
         CancellationToken cancellationToken = default)
     {
+        Directory.CreateDirectory(outputDirectory);
         long originalBytes = new FileInfo(inputPath).Length;
         using SKBitmap decoded = await DecodeWithOrientationAsync(inputPath, cancellationToken).ConfigureAwait(false);
 
@@ -87,12 +88,86 @@ public sealed class ImageEngine
         using SKImage image = SKImage.FromBitmap(finalBitmap);
         using SKData encoded = image.Encode(skFormat, quality);
 
-        await using FileStream outStream = new(outputPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-        encoded.SaveTo(outStream);
-        await outStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        await using (FileStream outStream = new(outputPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        {
+            encoded.SaveTo(outStream);
+            await outStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!stripExif && targetFormat == ImageTargetFormat.Jpg)
+        {
+            await PreserveExifApp1SegmentsAsync(inputPath, outputPath, cancellationToken).ConfigureAwait(false);
+        }
 
         long outputBytes = new FileInfo(outputPath).Length;
         return new ImageConvertResult(inputPath, outputPath, originalBytes, outputBytes, finalBitmap.Width, finalBitmap.Height);
+    }
+
+    private static async Task PreserveExifApp1SegmentsAsync(
+        string inputPath,
+        string outputPath,
+        CancellationToken cancellationToken)
+    {
+        byte[] source = await File.ReadAllBytesAsync(inputPath, cancellationToken).ConfigureAwait(false);
+        byte[] output = await File.ReadAllBytesAsync(outputPath, cancellationToken).ConfigureAwait(false);
+
+        if (source.Length < 4 ||
+            output.Length < 4 ||
+            source[0] != 0xFF ||
+            source[1] != 0xD8 ||
+            output[0] != 0xFF ||
+            output[1] != 0xD8)
+        {
+            return;
+        }
+
+        List<byte[]> exifSegments = [];
+        int offset = 2;
+        while (offset + 4 <= source.Length && source[offset] == 0xFF)
+        {
+            byte marker = source[offset + 1];
+            if (marker == 0xDA || marker == 0xD9)
+            {
+                break;
+            }
+
+            if (marker == 0xD8 || marker is >= 0xD0 and <= 0xD8)
+            {
+                offset += 2;
+                continue;
+            }
+
+            int segmentLength = (source[offset + 2] << 8) | source[offset + 3];
+            if (segmentLength < 2 || offset + 2 + segmentLength > source.Length)
+            {
+                break;
+            }
+
+            int segmentStart = offset;
+            int segmentEnd = offset + 2 + segmentLength;
+            if (marker == 0xE1 &&
+                segmentLength >= 8 &&
+                source.AsSpan(segmentStart + 4, 6).SequenceEqual("Exif\0\0"u8))
+            {
+                exifSegments.Add(source.AsSpan(segmentStart, segmentEnd - segmentStart).ToArray());
+            }
+
+            offset = segmentEnd;
+        }
+
+        if (exifSegments.Count == 0)
+        {
+            return;
+        }
+
+        using MemoryStream preserved = new(output.Length);
+        preserved.Write(output, 0, 2);
+        foreach (byte[] segment in exifSegments)
+        {
+            preserved.Write(segment, 0, segment.Length);
+        }
+        preserved.Write(output, 2, output.Length - 2);
+        await File.WriteAllBytesAsync(outputPath, preserved.ToArray(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
