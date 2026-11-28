@@ -68,6 +68,64 @@ public sealed class ImageEngineTests : IDisposable
         Assert.True(IndexOfBytes(preservedBytes, "Exif"u8.ToArray()) >= 0);
     }
 
+    [Fact]
+    public async Task ConvertSingleAsync_PreservesExifAndResetsOrientationToTopLeft()
+    {
+        string inputPath = CreateJpegWithTiffOrientationExif(Path.Combine(_tempDir, "rotated_exif.jpg"), 400, 200, orientation: 6);
+        string outDir = Path.Combine(_tempDir, "oriented_out");
+
+        ImageEngine engine = new();
+        ImageConvertResult result = await engine.ConvertSingleAsync(
+            inputPath,
+            outDir,
+            ImageTargetFormat.Jpg,
+            quality: 85,
+            stripExif: false);
+
+        // Decoded pixels should have swapped axes (200x400) and output EXIF orientation must be reset to TopLeft (1)
+        Assert.Equal(200, result.Width);
+        Assert.Equal(400, result.Height);
+
+        using FileStream fs = File.OpenRead(result.OutputPath);
+        using SKCodec codec = SKCodec.Create(fs);
+        Assert.Equal(SKEncodedOrigin.TopLeft, codec.EncodedOrigin);
+    }
+
+    private static string CreateJpegWithTiffOrientationExif(string path, int w, int h, ushort orientation)
+    {
+        using SKBitmap bmp = new(w, h);
+        using SKCanvas canvas = new(bmp);
+        canvas.Clear(SKColors.Indigo);
+        using SKImage img = SKImage.FromBitmap(bmp);
+        byte[] rawJpeg = img.Encode(SKEncodedImageFormat.Jpeg, 92).ToArray();
+
+        // Minimal little-endian TIFF IFD0 with Orientation (0x0112)
+        byte[] exifPayload =
+        [
+            (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0,
+            (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
+            1, 0,                         // 1 IFD entry
+            0x12, 0x01,                   // Tag 0x0112 (Orientation)
+            3, 0,                         // Type SHORT
+            1, 0, 0, 0,                   // Count 1
+            (byte)(orientation & 0xFF), (byte)(orientation >> 8), 0, 0,
+            0, 0, 0, 0                    // Next IFD offset
+        ];
+        ushort segLen = (ushort)(exifPayload.Length + 2);
+
+        using MemoryStream ms = new();
+        ms.Write(rawJpeg, 0, 2);
+        ms.WriteByte(0xFF);
+        ms.WriteByte(0xE1);
+        ms.WriteByte((byte)(segLen >> 8));
+        ms.WriteByte((byte)(segLen & 0xFF));
+        ms.Write(exifPayload, 0, exifPayload.Length);
+        ms.Write(rawJpeg, 2, rawJpeg.Length - 2);
+
+        File.WriteAllBytes(path, ms.ToArray());
+        return path;
+    }
+
 
     private static string CreateJpegWithFakeExifSegment(string path, int w, int h)
     {

@@ -118,6 +118,9 @@ public sealed class AppSettings
     public string? CustomOutputDirectory { get; set; }
     public bool KeepShelfPinned { get; set; }
     public bool DeveloperProPreviewUnlocked { get; set; }
+    public bool HasCompletedOnboarding { get; set; }
+    public int CompletedActionCount { get; set; }
+    public bool HasPromptedForReview { get; set; }
 }
 
 public sealed class PersistedShelfState

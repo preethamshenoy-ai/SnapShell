@@ -346,9 +346,10 @@ public sealed partial class ShelfWindow : Window
 
     private async Task ShowProUpgradeDialogAsync(ProFeatureKind? feature)
     {
+        string price = ViewModel.LicenseService.LocalizedPriceLabel;
         var (title, desc) = feature.HasValue
             ? ProLicenseService.DescribeFeature(feature.Value)
-            : ("Unlock SnapShelf Pro ($2.99)", "One-time lifetime unlock for all 5 offline power engines.");
+            : ($"Unlock SnapShelf Pro ({price})", "One-time lifetime unlock for all 5 offline power engines.");
 
         StackPanel body = new() { Spacing = 10 };
         body.Children.Add(new TextBlock
@@ -357,18 +358,28 @@ public sealed partial class ShelfWindow : Window
             TextWrapping = TextWrapping.Wrap
         });
 
+        if (ViewModel.Items.Count > 0)
+        {
+            body.Children.Add(new TextBlock
+            {
+                Text = $"Ready to process your {ViewModel.Items.Count} staged item(s) 100% offline.",
+                FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+            });
+        }
+
         body.Children.Add(new TextBlock
         {
-            Text = "Included forever for $2.99 (no subscription, 100% offline):",
+            Text = $"Included forever for {price} (no subscription, zero cloud tracking):",
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Margin = new Thickness(0, 4, 0, 0)
         });
 
         string[] bullets =
         [
-            "• 1-Click Offline PDF Merge & Shrink",
+            "• 1-Click Offline PDF Merge & Shrink (replaces iLovePDF)",
             "• Batch Image Convert (HEIC/PNG/WebP/JPG) & EXIF/GPS Strip",
-            "• Local Wi-Fi QR Phone Drop (iPhone & Android)",
+            "• Local Wi-Fi QR Phone Drop (iPhone & Android, no cables)",
             "• Auto-Catch Windows Screenshots (Win+Shift+S)",
             "• AES-256 Smart ZIP & Persistent Color-Coded Shelves"
         ];
@@ -382,8 +393,8 @@ public sealed partial class ShelfWindow : Window
             XamlRoot = RootGrid.XamlRoot,
             Title = title,
             Content = body,
-            PrimaryButtonText = $"Unlock Pro — {ProLicenseService.ProAddOnPriceLabel}",
-            SecondaryButtonText = "Try Dev Preview",
+            PrimaryButtonText = $"Unlock Pro — {price}",
+            SecondaryButtonText = "Restore Purchase",
             CloseButtonText = "Not Now",
             DefaultButton = ContentDialogButton.Primary
         };
@@ -397,9 +408,9 @@ public sealed partial class ShelfWindow : Window
         }
         else if (res == ContentDialogResult.Secondary)
         {
-            ViewModel.LicenseService.SetDeveloperPreviewUnlocked(true);
+            ProPurchaseResult restored = await ViewModel.LicenseService.RestorePurchasesAsync();
+            ViewModel.StatusMessage = restored.Message;
             ViewModel.SaveState();
-            ViewModel.StatusMessage = "Developer Pro Preview enabled locally.";
         }
     }
 
@@ -517,6 +528,54 @@ public sealed partial class ShelfWindow : Window
         {
             ViewModel.RemoveItem(id);
         }
+    }
+
+    private void OpenItemButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id })
+        {
+            ShelfItemViewModel? item = ViewModel.Items.FirstOrDefault(i => i.Id == id);
+            if (item is not null) ViewModel.OpenItem(item);
+        }
+    }
+
+    private void CopyItemButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id })
+        {
+            ShelfItemViewModel? item = ViewModel.Items.FirstOrDefault(i => i.Id == id);
+            if (item is null) return;
+            DataPackage pkg = new();
+            pkg.SetText(item.Value);
+            Clipboard.SetContent(pkg);
+            ViewModel.StatusMessage = $"Copied {item.Title} to clipboard.";
+        }
+    }
+
+    private void TryDemoButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.StageSampleDemoFiles();
+    }
+
+    private void DismissOnboardingButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.DismissOnboarding();
+    }
+
+    private void CloseLastActionBannerButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.DismissLastActionBanner();
+    }
+
+    private void RevealLastOutputButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.RevealLastOutputInExplorer();
+    }
+
+    private async void RateAppButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.LicenseService.RequestStoreReviewAsync(_hwnd);
+        ViewModel.MarkReviewPromptHandled();
     }
 
     private async void PdfMergeButton_Click(object sender, RoutedEventArgs e)
@@ -688,11 +747,13 @@ public sealed partial class ShelfWindow : Window
             IsOn = ViewModel.Settings.AutoCatchScreenshotsEnabled
         };
 
+#if DEBUG
         ToggleSwitch devProSwitch = new()
         {
-            Header = "Developer Pro Preview (local testing without Store)",
+            Header = "Developer Pro Preview (DEBUG builds only)",
             IsOn = ViewModel.Settings.DeveloperProPreviewUnlocked
         };
+#endif
 
         TextBlock manifesto = new()
         {
@@ -704,8 +765,8 @@ public sealed partial class ShelfWindow : Window
 
         HyperlinkButton brandLink = new()
         {
-            Content = "Built by Preetam Shenoy — Follow updates & App #2 waitlist",
-            NavigateUri = new Uri("https://github.com/preetamshenoy")
+            Content = "Built by Preetam Shenoy — Updates & App #2 Waitlist",
+            NavigateUri = new Uri("https://github.com/preethamshenoy-ai/SnapShell")
         };
 
         StackPanel panel = new() { Spacing = 10 };
@@ -713,7 +774,9 @@ public sealed partial class ShelfWindow : Window
         panel.Children.Add(sensitivityBox);
         panel.Children.Add(hotkeySwitch);
         panel.Children.Add(screenshotSwitch);
+#if DEBUG
         panel.Children.Add(devProSwitch);
+#endif
         panel.Children.Add(new MenuFlyoutSeparator());
         panel.Children.Add(manifesto);
         panel.Children.Add(brandLink);
@@ -744,7 +807,9 @@ public sealed partial class ShelfWindow : Window
                 _screenshotWatcher.StartFolderWatcher();
             }
 
+#if DEBUG
             ViewModel.LicenseService.SetDeveloperPreviewUnlocked(devProSwitch.IsOn);
+#endif
             ViewModel.SaveState();
             ViewModel.StatusMessage = "Settings saved.";
         }

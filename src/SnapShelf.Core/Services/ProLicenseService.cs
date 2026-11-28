@@ -24,7 +24,21 @@ public sealed class ProLicenseService
         _settings = settings;
     }
 
-    public bool IsProUnlocked => _storeLicenseOwned || _settings.DeveloperProPreviewUnlocked;
+    public bool IsProUnlocked =>
+#if DEBUG
+        _storeLicenseOwned || _settings.DeveloperProPreviewUnlocked;
+#else
+        _storeLicenseOwned;
+#endif
+
+    public bool IsDeveloperPreviewAvailable =>
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
+    public string LocalizedPriceLabel { get; private set; } = ProAddOnPriceLabel;
 
     public event Action? LicenseChanged;
 
@@ -41,6 +55,20 @@ public sealed class ProLicenseService
                 owned = true;
             }
 
+            try
+            {
+                StoreProductQueryResult products = await context.GetAssociatedStoreProductsAsync(["Durable"]);
+                if (products.Products.TryGetValue(ProAddOnStoreId, out StoreProduct? proProduct) &&
+                    !string.IsNullOrWhiteSpace(proProduct.Price?.FormattedPrice))
+                {
+                    LocalizedPriceLabel = proProduct.Price.FormattedPrice;
+                }
+            }
+            catch
+            {
+                // Keep default $2.99 fallback label when offline or unpackaged
+            }
+
             if (_storeLicenseOwned != owned)
             {
                 _storeLicenseOwned = owned;
@@ -49,7 +77,33 @@ public sealed class ProLicenseService
         }
         catch
         {
-            // Running unpackaged or offline without Store identity; keeps DeveloperProPreviewUnlocked state intact.
+            // Running unpackaged or offline without Store identity
+        }
+    }
+
+    public async Task<ProPurchaseResult> RestorePurchasesAsync()
+    {
+        await RefreshAsync().ConfigureAwait(false);
+        return IsProUnlocked
+            ? new ProPurchaseResult(true, "SnapShelf Pro license restored!")
+            : new ProPurchaseResult(false, "No active SnapShelf Pro license found on this Microsoft Account.");
+    }
+
+    public async Task<bool> RequestStoreReviewAsync(nint ownerWindowHandle)
+    {
+        try
+        {
+            StoreContext context = StoreContext.GetDefault();
+            if (ownerWindowHandle != 0)
+            {
+                InitializeWithWindow.Initialize(context, ownerWindowHandle);
+            }
+            StoreRateAndReviewResult result = await context.RequestRateAndReviewAppAsync();
+            return result.WasUpdated || result.Status == StoreRateAndReviewStatus.Succeeded;
+        }
+        catch
+        {
+            return false;
         }
     }
 
