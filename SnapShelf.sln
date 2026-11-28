@@ -1,0 +1,33 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35527.113
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SnapShelf.Core", "src\SnapShelf.Core\SnapShelf.Core.csproj", "{A1B2C3D4-1111-4444-8888-111111111111}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SnapShelf.App", "src\SnapShelf.App\SnapShelf.App.csproj", "{A1B2C3D4-2222-4444-8888-222222222222}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SnapShelf.Core.Tests", "tests\SnapShelf.Core.Tests\SnapShelf.Core.Tests.csproj", "{A1B2C3D4-3333-4444-8888-333333333333}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A1B2C3D4-1111-4444-8888-111111111111}.Debug|x64.ActiveCfg = Debug|x64
+		{A1B2C3D4-1111-4444-8888-111111111111}.Debug|x64.Build.0 = Debug|x64
+		{A1B2C3D4-1111-4444-8888-111111111111}.Release|x64.ActiveCfg = Release|x64
+		{A1B2C3D4-1111-4444-8888-111111111111}.Release|x64.Build.0 = Release|x64
+		{A1B2C3D4-2222-4444-8888-222222222222}.Debug|x64.ActiveCfg = Debug|x64
+		{A1B2C3D4-2222-4444-8888-222222222222}.Debug|x64.Build.0 = Debug|x64
+		{A1B2C3D4-2222-4444-8888-222222222222}.Release|x64.ActiveCfg = Release|x64
+		{A1B2C3D4-2222-4444-8888-222222222222}.Release|x64.Build.0 = Release|x64
+		{A1B2C3D4-3333-4444-8888-333333333333}.Debug|x64.ActiveCfg = Debug|x64
+		{A1B2C3D4-3333-4444-8888-333333333333}.Debug|x64.Build.0 = Debug|x64
+		{A1B2C3D4-3333-4444-8888-333333333333}.Release|x64.ActiveCfg = Release|x64
+		{A1B2C3D4-3333-4444-8888-333333333333}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
