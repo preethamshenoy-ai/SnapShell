@@ -21,6 +21,7 @@ public sealed class ShelfPersistenceServiceTests : IDisposable
 
         PersistedShelfState state = service.Load();
         Assert.Single(state.Shelves);
+        Assert.True(state.Settings.KeepShelfPinned);
 
         ShelfCollection projectShelf = new()
         {

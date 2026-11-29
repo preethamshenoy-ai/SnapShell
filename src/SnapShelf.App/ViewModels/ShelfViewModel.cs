@@ -15,11 +15,6 @@ public sealed partial class ShelfItemViewModel : ObservableObject
 {
     public ShelfItem Model { get; }
 
-    public ShelfItemViewModel(ShelfItem model)
-    {
-        Model = model;
-    }
-
     public string Id => Model.Id;
     public ShelfItemKind Kind => Model.Kind;
     public string Title => Model.Title;
@@ -128,7 +123,7 @@ public sealed partial class ShelfViewModel : ObservableObject
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    public partial string StatusMessage { get; set; } = "Drag files, folders, URLs, or text here — or shake while dragging.";
+    public partial string StatusMessage { get; set; } = "Ready — shake while dragging or press Alt+Shift+D.";
 
     [ObservableProperty]
     public partial bool IsQrDropActive { get; set; }
@@ -146,13 +141,13 @@ public sealed partial class ShelfViewModel : ObservableObject
     public partial string PdfMergeLabel { get; set; } = "PDF Merge";
 
     [ObservableProperty]
-    public partial string ImageActionLabel { get; set; } = "Img + EXIF";
+    public partial string ImageActionLabel { get; set; } = "Convert images";
 
     [ObservableProperty]
-    public partial string QrActionLabel { get; set; } = "Wi-Fi QR";
+    public partial string QrActionLabel { get; set; } = "Phone drop";
 
     [ObservableProperty]
-    public partial string ZipActionLabel { get; set; } = "Smart ZIP";
+    public partial string ZipActionLabel { get; set; } = "Create ZIP";
 
     [ObservableProperty]
     public partial bool ShowOnboardingBanner { get; set; }
@@ -183,7 +178,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         IsProUnlocked = _licenseService.IsProUnlocked;
         IsPinned = _state.Settings.KeepShelfPinned;
         ShowOnboardingBanner = !_state.Settings.HasCompletedOnboarding;
-        ShowReviewPromptBanner = _state.Settings.CompletedActionCount >= 3 && !_state.Settings.HasPromptedForReview;
+        ShowReviewPromptBanner = _state.Settings.CompletedActionCount >= 5 && !_state.Settings.HasPromptedForReview;
 
         _licenseService.LicenseChanged += () =>
         {
@@ -204,7 +199,17 @@ public sealed partial class ShelfViewModel : ObservableObject
         IsProUnlocked = _licenseService.IsProUnlocked;
     }
 
-    public void SaveState() => _persistence.Save(_state);
+    public void SaveState()
+    {
+        try
+        {
+            _persistence.Save(_state);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not save shelf state: {ex.Message}";
+        }
+    }
 
     public void SelectShelf(string shelfId)
     {
@@ -521,8 +526,15 @@ public sealed partial class ShelfViewModel : ObservableObject
 
     public void RevealOutputFolder()
     {
-        string dir = ShelfPersistenceService.ResolveOutputDirectory(Settings);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        try
+        {
+            string dir = ShelfPersistenceService.ResolveOutputDirectory(Settings);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not open the output folder: {ex.Message}";
+        }
     }
 
     public void SetPinned(bool pinned)
@@ -597,39 +609,46 @@ public sealed partial class ShelfViewModel : ObservableObject
 
     public void StageSampleDemoFiles()
     {
-        string samplesDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "SnapShelf",
-            "Samples");
-        Directory.CreateDirectory(samplesDir);
-
-        string samplePng = Path.Combine(samplesDir, "Sample_Receipt.png");
-        if (!File.Exists(samplePng))
+        try
         {
-            using SKBitmap bmp = new(640, 400);
-            using SKCanvas canvas = new(bmp);
-            canvas.Clear(new SKColor(15, 23, 42));
-            using SKPaint cardPaint = new() { Color = new SKColor(0, 120, 212), IsAntialias = true };
-            canvas.DrawRoundRect(new SKRoundRect(new SKRect(40, 40, 600, 360), 20), cardPaint);
-            using SKPaint stripePaint = new() { Color = SKColors.White, IsAntialias = true };
-            canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 100, 380, 130), 8), stripePaint);
-            canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 160, 520, 184), 6), stripePaint);
-            canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 210, 440, 234), 6), stripePaint);
-            using SKImage img = SKImage.FromBitmap(bmp);
-            using SKData encoded = img.Encode(SKEncodedImageFormat.Png, 95);
-            File.WriteAllBytes(samplePng, encoded.ToArray());
-        }
+            string samplesDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SnapShelf",
+                "Samples");
+            Directory.CreateDirectory(samplesDir);
 
-        string sampleNote = Path.Combine(samplesDir, "Sample_Notes.txt");
-        if (!File.Exists(sampleNote))
+            string samplePng = Path.Combine(samplesDir, "Sample_Receipt.png");
+            if (!File.Exists(samplePng))
+            {
+                using SKBitmap bmp = new(640, 400);
+                using SKCanvas canvas = new(bmp);
+                canvas.Clear(new SKColor(15, 23, 42));
+                using SKPaint cardPaint = new() { Color = new SKColor(0, 120, 212), IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(40, 40, 600, 360), 20), cardPaint);
+                using SKPaint stripePaint = new() { Color = SKColors.White, IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 100, 380, 130), 8), stripePaint);
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 160, 520, 184), 6), stripePaint);
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 210, 440, 234), 6), stripePaint);
+                using SKImage img = SKImage.FromBitmap(bmp);
+                using SKData encoded = img.Encode(SKEncodedImageFormat.Png, 95);
+                File.WriteAllBytes(samplePng, encoded.ToArray());
+            }
+
+            string sampleNote = Path.Combine(samplesDir, "Sample_Notes.txt");
+            if (!File.Exists(sampleNote))
+            {
+                File.WriteAllText(sampleNote, "SnapShelf demo — drag these files into another app, or try an offline action.");
+            }
+
+            AddPathItem(samplePng);
+            AddPathItem(sampleNote);
+            DismissOnboarding();
+            StatusMessage = "Demo ready — drag everything out, or try an offline action.";
+        }
+        catch (Exception ex)
         {
-            File.WriteAllText(sampleNote, "SnapShelf Demo File — try Drag All, Smart ZIP, PDF Merge, Image Convert, or Wi-Fi QR Drop!");
+            StatusMessage = $"Could not create demo files: {ex.Message}";
         }
-
-        AddPathItem(samplePng);
-        AddPathItem(sampleNote);
-        DismissOnboarding();
-        StatusMessage = "Added 2 demo files! Try PDF Merge, Img + EXIF, Smart ZIP, or Wi-Fi QR.";
     }
 
     private void SetLastActionSuccess(string message, string outputPath)
@@ -638,7 +657,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         LastOutputPath = outputPath;
         HasLastActionBanner = true;
         Settings.CompletedActionCount++;
-        if (Settings.CompletedActionCount >= 3 && !Settings.HasPromptedForReview)
+        if (Settings.CompletedActionCount >= 5 && !Settings.HasPromptedForReview)
         {
             ShowReviewPromptBanner = true;
         }
@@ -653,9 +672,9 @@ public sealed partial class ShelfViewModel : ObservableObject
         int zipCount = ActiveShelf.Items.Count(i => i.IsLocalPath && (File.Exists(i.Value) || Directory.Exists(i.Value)));
 
         PdfMergeLabel = pdfEligible > 0 ? $"PDF Merge ({pdfEligible})" : "PDF Merge";
-        ImageActionLabel = imgCount > 0 ? $"Img + EXIF ({imgCount})" : "Img + EXIF";
-        QrActionLabel = fileCount > 0 ? $"Wi-Fi QR ({fileCount})" : "Wi-Fi QR";
-        ZipActionLabel = zipCount > 0 ? $"Smart ZIP ({zipCount})" : "Smart ZIP";
+        ImageActionLabel = imgCount > 0 ? $"Convert images ({imgCount})" : "Convert images";
+        QrActionLabel = fileCount > 0 ? $"Phone drop ({fileCount})" : "Phone drop";
+        ZipActionLabel = zipCount > 0 ? $"Create ZIP ({zipCount})" : "Create ZIP";
     }
 
     private void RefreshActiveTabBadge()

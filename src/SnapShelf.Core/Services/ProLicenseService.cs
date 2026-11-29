@@ -152,20 +152,20 @@ public sealed class ProLicenseService
     public static (string Title, string Description) DescribeFeature(ProFeatureKind feature) => feature switch
     {
         ProFeatureKind.PdfMergeShrink => (
-            "1-Click Offline PDF Merge & Shrink",
-            "Merge PDFs and images locally in milliseconds or shrink existing PDFs without uploading sensitive files."),
+            "Merge or compress PDFs",
+            "Combine PDFs and images, or reduce a PDF's size, without uploading sensitive documents."),
         ProFeatureKind.ImageConvertExifStrip => (
-            "Batch Image Convert & EXIF Strip",
-            "Convert HEIC, PNG, BMP, or WebP to compressed JPG/PNG/WebP while stripping GPS and camera EXIF metadata."),
+            "Convert images privately",
+            "Convert HEIC, PNG, BMP, or WebP to JPG, PNG, or WebP and remove GPS and camera metadata."),
         ProFeatureKind.WifiQrPhoneDrop => (
-            "Local Wi-Fi QR Phone Drop",
-            "Spin up a private local HTTP drop endpoint and QR code to pull files straight to iPhone or Android over Wi-Fi."),
+            "Send files to your phone",
+            "Open a private, temporary download page for a phone on the same Wi-Fi—no cloud upload required."),
         ProFeatureKind.AutoCatchScreenshots => (
-            "Auto-Catch Windows Screenshots",
-            "Automatically catch Win+Shift+S and clipboard screenshots onto the shelf for instant compress or QR beaming."),
+            "Catch screenshots automatically",
+            "Place Windows and clipboard screenshots on the shelf, ready to convert, compress, or send."),
         ProFeatureKind.SmartZipPersistentShelves => (
-            "Smart ZIP & Persistent Project Shelves",
-            "Bundle scattered files into clean or AES-256 password-protected ZIPs and keep color-coded project shelves across restarts."),
+            "Create ZIPs and project shelves",
+            "Bundle scattered files into standard or AES-256 encrypted ZIPs and keep color-coded shelves across restarts."),
         _ => ("SnapShelf Pro", "Unlock all 5 local power engines forever for $2.99.")
     };
 }

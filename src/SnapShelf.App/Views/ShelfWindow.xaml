@@ -8,10 +8,12 @@
 
     <Grid x:Name="RootGrid"
           AllowDrop="True"
+          DragEnter="RootGrid_DragEnter"
+          DragLeave="RootGrid_DragLeave"
           DragOver="RootGrid_DragOver"
           Drop="RootGrid_Drop"
-          Padding="14,10,14,12"
-          RowSpacing="8">
+          Padding="16,10,16,14"
+          RowSpacing="10">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -24,62 +26,67 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Custom Draggable TitleBar -->
-        <Grid x:Name="TitleBarDragRegion" Grid.Row="0" Height="34" ColumnSpacing="8">
+        <!-- Compact custom title bar. Every icon has an accessible name. -->
+        <Grid x:Name="TitleBarDragRegion" Grid.Row="0" Height="38" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Border Width="22" Height="22" CornerRadius="6" Background="{ThemeResource AccentFillColorDefaultBrush}">
-                    <FontIcon Glyph="&#xE8F1;" FontSize="12" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                <Border Width="28" Height="28" CornerRadius="8" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                    <FontIcon Glyph="&#xE8F1;" FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="SnapShelf" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="SnapShelf" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <Button x:Name="ProBadgeButton"
                         Click="ProBadgeButton_Click"
-                        Padding="8,2"
-                        CornerRadius="10"
-                        FontSize="11"
+                        Padding="9,3"
+                        CornerRadius="12"
+                        FontSize="10"
                         FontWeight="SemiBold"
                         VerticalAlignment="Center"
-                        ToolTipService.ToolTip="SnapShelf Pro — one-time $2.99 lifetime unlock">
-                    <TextBlock x:Name="ProBadgeText" Text="FREE" />
+                        AutomationProperties.Name="SnapShelf Pro license"
+                        ToolTipService.ToolTip="One-time Pro unlock">
+                    <TextBlock x:Name="ProBadgeText" Text="GET PRO" />
                 </Button>
             </StackPanel>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Button Click="AddFilesButton_Click"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Add files to shelf">
-                    <FontIcon Glyph="&#xE8E5;" FontSize="13" />
-                </Button>
-                <Button Click="PasteClipboardButton_Click"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Paste files, image, or link from clipboard">
-                    <FontIcon Glyph="&#xE77F;" FontSize="13" />
-                </Button>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                 <Button x:Name="PinButton"
                         Click="PinButton_Click"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Pin shelf above all windows">
+                        Width="32"
+                        Height="32"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AutomationProperties.Name="Keep shelf on top"
+                        ToolTipService.ToolTip="Keep shelf above other windows">
                     <FontIcon x:Name="PinIcon" Glyph="&#xE718;" FontSize="13" />
                 </Button>
                 <Button Click="SettingsButton_Click"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Settings &amp; About Preetam Shenoy">
+                        Width="32"
+                        Height="32"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AutomationProperties.Name="Settings"
+                        ToolTipService.ToolTip="Settings">
                     <FontIcon Glyph="&#xE713;" FontSize="13" />
                 </Button>
                 <Button Click="HideToTrayButton_Click"
-                        Padding="7,5"
-                        ToolTipService.ToolTip="Hide to Tray (Shake or Alt+Shift+D to summon)">
+                        Width="32"
+                        Height="32"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AutomationProperties.Name="Hide SnapShelf"
+                        ToolTipService.ToolTip="Hide — summon again with Alt+Shift+D">
                     <FontIcon Glyph="&#xE921;" FontSize="13" />
                 </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Row 1: Persistent Color-Coded Project Shelves -->
+        <!-- Project shelves -->
         <Grid Grid.Row="1" ColumnSpacing="6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -95,12 +102,15 @@
                         <DataTemplate x:DataType="vm:ShelfTabViewModel">
                             <Button Tag="{x:Bind Id}"
                                     Click="ShelfTabButton_Click"
-                                    Padding="10,4"
-                                    CornerRadius="14">
+                                    Padding="11,5"
+                                    CornerRadius="14"
+                                    AutomationProperties.Name="{x:Bind Name}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{x:Bind AccentBrush}" />
                                     <TextBlock Text="{x:Bind Name}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <TextBlock Text="{x:Bind ItemCount}" FontSize="11" Opacity="0.65" VerticalAlignment="Center" />
+                                    <Border MinWidth="18" Height="18" CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        <TextBlock Text="{x:Bind ItemCount}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
                                 </StackPanel>
                             </Button>
                         </DataTemplate>
@@ -108,82 +118,135 @@
                 </ItemsRepeater>
             </ScrollViewer>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                <Button Click="AddShelfButton_Click" Padding="7,4" ToolTipService.ToolTip="New color-coded project shelf (Pro)">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <Button Click="AddShelfButton_Click"
+                        Width="30"
+                        Height="30"
+                        Padding="0"
+                        AutomationProperties.Name="Create project shelf"
+                        ToolTipService.ToolTip="New project shelf (Pro)">
                     <FontIcon Glyph="&#xE710;" FontSize="12" />
                 </Button>
-                <Button Click="DeleteShelfButton_Click" Padding="7,4" ToolTipService.ToolTip="Delete active shelf">
+                <Button Click="DeleteShelfButton_Click"
+                        Width="30"
+                        Height="30"
+                        Padding="0"
+                        AutomationProperties.Name="Remove current shelf"
+                        ToolTipService.ToolTip="Remove current shelf">
                     <FontIcon Glyph="&#xE74D;" FontSize="12" />
                 </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Row 2: First-Run Interactive Quick-Start Card -->
+        <!-- First-run value proposition -->
         <Border Grid.Row="2"
                 Visibility="{x:Bind ViewModel.ShowOnboardingBanner, Mode=OneWay}"
-                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                Background="{ThemeResource AccentFillColorSecondaryBrush}"
                 BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="10"
-                Padding="10,8">
-            <Grid ColumnSpacing="8">
+                CornerRadius="12"
+                Padding="12,10">
+            <Grid ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="Quick Start: Shake while dragging or press Alt+Shift+D" FontSize="12" FontWeight="SemiBold" />
-                    <TextBlock Text="Stage scattered files, merge PDFs, strip EXIF, or beam via Wi-Fi QR." FontSize="11" Opacity="0.75" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="0" Spacing="3">
+                    <TextBlock Text="Move files without juggling windows" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="While dragging, give the mouse a quick shake. SnapShelf appears right where you need it."
+                               FontSize="11"
+                               Opacity="0.78"
+                               TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button Content="Try Demo" Click="TryDemoButton_Click" Padding="8,4" FontSize="11" Style="{ThemeResource AccentButtonStyle}" />
-                    <Button Click="DismissOnboardingButton_Click" Padding="6,4" ToolTipService.ToolTip="Dismiss tip">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Content="See it work"
+                            Click="TryDemoButton_Click"
+                            Padding="10,5"
+                            FontSize="11"
+                            Style="{ThemeResource AccentButtonStyle}" />
+                    <Button Click="DismissOnboardingButton_Click"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            AutomationProperties.Name="Dismiss introduction"
+                            ToolTipService.ToolTip="Dismiss">
                         <FontIcon Glyph="&#xE711;" FontSize="10" />
                     </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Row 3: Drop Zone & Staged Items -->
-        <Border Grid.Row="3"
+        <!-- The shelf is the visual center of the product. -->
+        <Border x:Name="DropSurface"
+                Grid.Row="3"
+                MinHeight="190"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="12"
+                CornerRadius="14"
                 Padding="8">
             <Grid>
-                <!-- Empty state -->
                 <StackPanel x:Name="EmptyStatePanel"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
+                            MaxWidth="360"
                             Spacing="8"
-                            Padding="18">
-                    <FontIcon Glyph="&#xE896;" FontSize="30" Opacity="0.55" HorizontalAlignment="Center" />
-                    <TextBlock Text="Drop files, folders, links, or text"
-                               FontSize="14"
+                            Padding="14">
+                    <Border Width="52" Height="52" CornerRadius="26" Background="{ThemeResource AccentFillColorSecondaryBrush}" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE896;" FontSize="24" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Drop anything here"
+                               FontSize="17"
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
-                    <TextBlock Text="Shake your cursor while dragging anywhere on Windows 11, or press Alt+Shift+D"
+                    <TextBlock Text="Files stay on this PC. Drag them back out whenever you are ready."
                                FontSize="12"
-                               Opacity="0.65"
+                               Opacity="0.72"
                                TextAlignment="Center"
                                TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,4,0,0">
-                        <Button Content="Browse Files" Click="AddFilesButton_Click" />
-                        <Button Content="Paste Clipboard" Click="PasteClipboardButton_Click" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="8" HorizontalAlignment="Stretch" Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0"
+                                Content="Choose files"
+                                Click="AddFilesButton_Click"
+                                HorizontalAlignment="Stretch"
+                                Style="{ThemeResource AccentButtonStyle}" />
+                        <Button Grid.Column="1"
+                                Content="Paste"
+                                Click="PasteClipboardButton_Click"
+                                HorizontalAlignment="Stretch" />
+                    </Grid>
+                    <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="8,4" HorizontalAlignment="Center">
+                        <TextBlock Text="ALT  +  SHIFT  +  D   •   summon anytime" FontSize="10" FontWeight="SemiBold" Opacity="0.72" />
+                    </Border>
                 </StackPanel>
 
-                <!-- Staged Items List -->
                 <ListView x:Name="ItemsListView"
                           ItemsSource="{x:Bind ViewModel.Items}"
                           SelectionMode="None"
                           CanDragItems="True"
                           DragItemsStarting="ItemsListView_DragItemsStarting"
                           Visibility="Collapsed">
+                    <ListView.Resources>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="MinHeight" Value="50" />
+                            <Setter Property="Padding" Value="0" />
+                        </Style>
+                    </ListView.Resources>
+                    <ListView.ItemContainerTransitions>
+                        <TransitionCollection>
+                            <AddDeleteThemeTransition />
+                        </TransitionCollection>
+                    </ListView.ItemContainerTransitions>
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ShelfItemViewModel">
-                            <Grid Padding="4,5" ColumnSpacing="10">
+                            <Grid Padding="4,6" ColumnSpacing="10" AutomationProperties.Name="{x:Bind Title}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -191,13 +254,13 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Border Grid.Column="0"
-                                        Width="36"
-                                        Height="36"
-                                        CornerRadius="8"
+                                        Width="40"
+                                        Height="40"
+                                        CornerRadius="10"
                                         Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                                     <Grid>
                                         <FontIcon Glyph="{x:Bind KindGlyph}"
-                                                  FontSize="16"
+                                                  FontSize="17"
                                                   Visibility="{x:Bind ShowFallbackGlyph}"
                                                   HorizontalAlignment="Center"
                                                   VerticalAlignment="Center" />
@@ -207,41 +270,50 @@
                                     </Grid>
                                 </Border>
 
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{x:Bind Title}"
                                                FontSize="13"
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis"
                                                MaxLines="1" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{x:Bind KindBadge}" FontSize="10" FontWeight="Bold" Opacity="0.65" />
-                                        <TextBlock Text="•" FontSize="10" Opacity="0.45" />
-                                        <TextBlock Text="{x:Bind FormattedSize}" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{x:Bind KindBadge}" FontSize="10" FontWeight="Bold" Opacity="0.62" />
+                                        <TextBlock Text="•" FontSize="10" Opacity="0.38" />
+                                        <TextBlock Text="{x:Bind FormattedSize}" FontSize="11" Opacity="0.68" />
                                     </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
                                     <Button Tag="{x:Bind Id}"
                                             Click="OpenItemButton_Click"
-                                            Padding="6"
+                                            Width="30"
+                                            Height="30"
+                                            Padding="0"
                                             Background="Transparent"
                                             BorderThickness="0"
-                                            ToolTipService.ToolTip="Open item">
+                                            AutomationProperties.Name="Open item"
+                                            ToolTipService.ToolTip="Open">
                                         <FontIcon Glyph="&#xE8A7;" FontSize="11" />
                                     </Button>
                                     <Button Tag="{x:Bind Id}"
                                             Click="CopyItemButton_Click"
-                                            Padding="6"
+                                            Width="30"
+                                            Height="30"
+                                            Padding="0"
                                             Background="Transparent"
                                             BorderThickness="0"
+                                            AutomationProperties.Name="Copy path or text"
                                             ToolTipService.ToolTip="Copy path or text">
                                         <FontIcon Glyph="&#xE8C8;" FontSize="11" />
                                     </Button>
                                     <Button Tag="{x:Bind Id}"
                                             Click="RemoveItemButton_Click"
-                                            Padding="6"
+                                            Width="30"
+                                            Height="30"
+                                            Padding="0"
                                             Background="Transparent"
                                             BorderThickness="0"
+                                            AutomationProperties.Name="Remove item from shelf"
                                             ToolTipService.ToolTip="Remove from shelf">
                                         <FontIcon Glyph="&#xE711;" FontSize="11" />
                                     </Button>
@@ -253,7 +325,7 @@
             </Grid>
         </Border>
 
-        <!-- Row 4: Post-Action Result Banner -->
+        <!-- A successful action should always explain what happened and where the result went. -->
         <Border Grid.Row="4"
                 Visibility="{x:Bind ViewModel.HasLastActionBanner, Mode=OneWay}"
                 Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
@@ -267,30 +339,29 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-
-                <FontIcon Grid.Column="0"
-                          Glyph="&#xE73E;"
-                          FontSize="13"
-                          Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                          VerticalAlignment="Center" />
-
+                <FontIcon Grid.Column="0" Glyph="&#xE73E;" FontSize="13" Foreground="{ThemeResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1"
                            Text="{x:Bind ViewModel.LastActionBannerMessage, Mode=OneWay}"
                            FontSize="11"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" />
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <Button Content="Reveal" Click="RevealLastOutputButton_Click" Padding="7,3" FontSize="11" />
-                    <Button Content="Beam QR" Click="QrDropButton_Click" Padding="7,3" FontSize="11" />
-                    <Button Click="CloseLastActionBannerButton_Click" Padding="5,3" Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="Dismiss">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Content="Show" Click="RevealLastOutputButton_Click" Padding="8,4" FontSize="11" />
+                    <Button Click="CloseLastActionBannerButton_Click"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            AutomationProperties.Name="Dismiss result"
+                            ToolTipService.ToolTip="Dismiss">
                         <FontIcon Glyph="&#xE711;" FontSize="10" />
                     </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Row 5: Live QR Phone Drop Card (shown when active) -->
+        <!-- Live local share status -->
         <Border x:Name="QrDropPanel"
                 Grid.Row="5"
                 Visibility="Collapsed"
@@ -304,138 +375,166 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-
                 <Border Grid.Column="0" Background="White" CornerRadius="8" Padding="6">
-                    <Image x:Name="QrCodeImage" Width="108" Height="108" />
+                    <Image x:Name="QrCodeImage" Width="96" Height="96" />
                 </Border>
-
                 <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
-                    <TextBlock Text="Wi-Fi QR Phone Drop Live" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock Text="Scan with iPhone or Android camera on the same Wi-Fi:"
+                    <TextBlock Text="Phone Drop is live" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock Text="Scan on a phone connected to the same Wi-Fi. The link stops when you close it."
                                FontSize="11"
                                Opacity="0.75"
                                TextWrapping="Wrap" />
                     <TextBlock x:Name="QrUrlText"
                                Text="{x:Bind ViewModel.QrShareUrl, Mode=OneWay}"
-                               FontSize="11"
+                               FontSize="10"
                                FontFamily="Consolas"
                                IsTextSelectionEnabled="True"
                                TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock x:Name="QrDownloadsText" FontSize="11" Opacity="0.75" VerticalAlignment="Center" Text="Downloads: 0" />
-                        <Button Content="Copy Link" Click="CopyQrUrlButton_Click" Padding="8,4" FontSize="11" />
+                        <Button Content="Copy link" Click="CopyQrUrlButton_Click" Padding="8,4" FontSize="11" />
                         <Button Content="Stop" Click="StopQrDropButton_Click" Padding="8,4" FontSize="11" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Row 6: Offline Power Action Toolbar -->
-        <Grid Grid.Row="6" RowSpacing="6" ColumnSpacing="6">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" Click="PdfMergeButton_Click" Padding="8,7">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xEA90;" FontSize="13" />
-                    <TextBlock Text="{x:Bind ViewModel.PdfMergeLabel, Mode=OneWay}" FontSize="12" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" Click="PdfShrinkButton_Click" Padding="8,7">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xE73F;" FontSize="13" />
-                    <TextBlock Text="PDF Shrink" FontSize="12" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" Click="ImageConvertButton_Click" Padding="8,7">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xEB9F;" FontSize="13" />
-                    <TextBlock Text="{x:Bind ViewModel.ImageActionLabel, Mode=OneWay}" FontSize="12" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="QrDropButton_Click" Padding="8,7" Style="{ThemeResource AccentButtonStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xED14;" FontSize="13" />
-                    <TextBlock Text="{x:Bind ViewModel.QrActionLabel, Mode=OneWay}" FontSize="12" />
-                </StackPanel>
-            </Button>
-
-            <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="SmartZipButton_Click" Padding="8,7">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon Glyph="&#xF012;" FontSize="13" />
-                    <TextBlock Text="{x:Bind ViewModel.ZipActionLabel, Mode=OneWay}" FontSize="12" />
-                </StackPanel>
-            </Button>
-
-            <Grid Grid.Row="1" Grid.Column="2" ColumnSpacing="4">
+        <!-- Visible only when the shelf has something actionable. -->
+        <Border x:Name="ActionsPanel"
+                Grid.Row="6"
+                Visibility="Collapsed"
+                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="10">
+            <Grid RowSpacing="7" ColumnSpacing="7">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
+
+                <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="OFFLINE ACTIONS"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               Opacity="0.58"
+                               VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                        <Button Content="+ Files"
+                                Click="AddFilesButton_Click"
+                                Padding="7,3"
+                                FontSize="10"
+                                AutomationProperties.Name="Add more files" />
+                        <Button Content="Paste"
+                                Click="PasteClipboardButton_Click"
+                                Padding="7,3"
+                                FontSize="10"
+                                AutomationProperties.Name="Paste another item" />
+                        <Button Click="ClearShelfButton_Click"
+                                Width="28"
+                                Height="26"
+                                Padding="0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                AutomationProperties.Name="Clear shelf"
+                                ToolTipService.ToolTip="Clear shelf">
+                            <FontIcon Glyph="&#xE74D;" FontSize="11" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="PdfMergeButton_Click" Padding="10,8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xEA90;" FontSize="13" />
+                        <TextBlock Text="{x:Bind ViewModel.PdfMergeLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="PdfShrinkButton_Click" Padding="10,8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xE73F;" FontSize="13" />
+                        <TextBlock Text="Compress PDF" FontSize="12" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" Click="ImageConvertButton_Click" Padding="10,8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xEB9F;" FontSize="13" />
+                        <TextBlock Text="{x:Bind ViewModel.ImageActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Click="QrDropButton_Click" Padding="10,8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xE8EA;" FontSize="13" />
+                        <TextBlock Text="{x:Bind ViewModel.QrActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch" Click="SmartZipButton_Click" Padding="10,8">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xE7B8;" FontSize="13" />
+                        <TextBlock Text="{x:Bind ViewModel.ZipActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
                 <Button x:Name="DragAllButton"
-                        Grid.Column="0"
+                        Grid.Row="3"
+                        Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         CanDrag="True"
                         DragStarting="DragAllButton_DragStarting"
-                        Padding="6,7"
-                        ToolTipService.ToolTip="Drag all staged files out to another app">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <FontIcon Glyph="&#xE8AC;" FontSize="12" />
-                        <TextBlock Text="Drag All" FontSize="11" />
+                        Padding="10,8"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        AutomationProperties.Name="Drag every shelf item">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xE7C2;" FontSize="13" />
+                        <TextBlock Text="Drag everything" FontSize="12" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="1" Click="ClearShelfButton_Click" Padding="7,7" ToolTipService.ToolTip="Clear shelf">
-                    <FontIcon Glyph="&#xE894;" FontSize="12" />
-                </Button>
             </Grid>
-        </Grid>
+        </Border>
 
-        <!-- Row 7: Status Footer + Store Review Pill -->
-        <Grid Grid.Row="7" ColumnSpacing="6">
+        <!-- Quiet status footer -->
+        <Grid Grid.Row="7" ColumnSpacing="8" MinHeight="28">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
             <ProgressRing x:Name="BusyRing"
                           Grid.Column="0"
-                          Width="14"
-                          Height="14"
+                          Width="16"
+                          Height="16"
                           IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
                           Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-
             <TextBlock Grid.Column="1"
                        Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
-                       FontSize="11"
-                       Opacity="0.72"
-                       VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-
+                       FontSize="10"
+                       Opacity="0.65"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
             <Button Grid.Column="2"
                     Visibility="{x:Bind ViewModel.ShowReviewPromptBanner, Mode=OneWay}"
-                    Content="Rate 5★"
+                    Content="Rate SnapShelf"
                     Click="RateAppButton_Click"
-                    Padding="8,3"
-                    FontSize="11"
-                    ToolTipService.ToolTip="Support SnapShelf on Microsoft Store" />
-
+                    Padding="7,3"
+                    FontSize="10" />
             <Button Grid.Column="3"
                     Content="Outputs"
                     Click="OpenOutputsButton_Click"
-                    Padding="8,3"
-                    FontSize="11" />
+                    Padding="7,3"
+                    FontSize="10" />
         </Grid>
     </Grid>
 </Window>

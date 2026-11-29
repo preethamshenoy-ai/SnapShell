@@ -29,7 +29,8 @@
 
 ## 2. Privacy Declaration (Store Certification)
 
-- **Data Collected:** None. All PDF merging/compression, image conversion, EXIF/GPS stripping, AES-256 ZIP bundling, screenshot catching, and local Wi-Fi QR transfers execute 100% locally on the user's PC and LAN.
+- In Partner Center, declare that SnapShelf can access or transmit personal information. Files, pasted text, and screenshots can contain personal information. SnapShelf processes them locally and shares selected files over local Wi-Fi only when the user starts a phone drop.
+- Use the public [SnapShelf privacy policy](../PRIVACY.md) URL in the Properties section. SnapShelf sends no file contents or analytics to the developer. Microsoft handles Store purchases and license checks.
 - **Capabilities:**
   - `internetClient` + `privateNetworkClientServer`: used solely for the user-initiated ephemeral Local Wi-Fi QR Phone Drop HTTP server on the local subnet.
   - `runFullTrust`: required for `WH_MOUSE_LL` drag-shake detection, `Alt+Shift+D` global hotkey, clipboard listener, and local file operations.
@@ -39,22 +40,25 @@
 ## 3. Microsoft Store Listing Copy (EN + 8 Top-GDP Languages)
 
 ### English (en-US)
-- **Title:** `SnapShelf — Floating Action Shelf & Offline File Engine`
-- **Short Description:** `Shake while dragging any file to stage, merge PDFs, strip EXIF, ZIP with AES-256, or beam to your phone over Wi-Fi QR.`
+- **Product name:** `SnapShelf: Action Shelf & File Engine`
+- **Short Description:** `Park files while you switch windows. Merge, compress, convert, ZIP, or send files over Wi-Fi without cloud uploads.`
 - **Description:**
-  > SnapShelf is a fast, native Windows 11 floating drop-shelf crafted by Preetam Shenoy—zero subscriptions, zero cloud uploads, and zero artificial nag delays.
+  > Moving files between folders, browsers, chats, and email should not mean reopening the same windows over and over. SnapShelf gives your files a temporary place to wait.
   >
-  > **Free Core (Zero Delay):**
-  > • Shake your cursor while dragging files, folders, URLs, or text (or press Alt+Shift+D) to summon an always-on-top Mica shelf anywhere.
-  > • Stage scattered items across folders and drag them all out in one motion.
+  > **The shelf is free:**
+  > • Shake the mouse while dragging, or press Alt+Shift+D, to summon SnapShelf beside your pointer.
+  > • Collect files, folders, links, and text from different places.
+  > • Drag one item—or everything—into another folder, website, chat, or email.
+  > • Native Windows 11 design. No account, ads, analytics, or cloud storage.
   >
-  > **SnapShelf Pro ($2.99 One-Time Lifetime Unlock):**
-  > • 1-Click Offline PDF Merge & Shrink
-  > • Batch Image Convert (HEIC/PNG/WebP/BMP -> JPG/PNG/WebP) & EXIF/GPS Strip
-  > • Local Wi-Fi QR Phone Drop (scan with iPhone or Android—no cables or Bluetooth MTP)
-  > • Auto-Catch Windows Screenshots (Win+Shift+S)
-  > • AES-256 Smart ZIP & Persistent Color-Coded Project Shelves
-- **Search Keywords:** `drop shelf, drag and drop, pdf merge offline, exif remover, wifi file transfer, qr share, zip, windows 11 utility`
+  > **Make it an offline toolkit with SnapShelf Pro ($2.99 once):**
+  > • Merge or compress PDFs without uploading private documents
+  > • Convert images and remove EXIF/GPS metadata
+  > • Send files directly to a phone on the same Wi-Fi
+  > • Auto-catch Windows screenshots
+  > • Create standard or AES-256 encrypted ZIPs
+  > • Keep color-coded project shelves across restarts
+- **Search Keywords:** `file shelf, drag and drop, temporary file holder, pdf merge offline, exif remover, wifi file transfer, encrypted zip, windows 11 utility`
 
 ### Localized Store Titles & Taglines (Weeks 3–4 Organic SEO)
 - **German (de-DE):** `SnapShelf — Schwebende Aktions-Ablage & Offline-Datei-Engine` — *Schütteln Sie beim Ziehen einer Datei die Maus: PDFs lokal zusammenführen, EXIF entfernen, per WLAN-QR ans Handy senden.*

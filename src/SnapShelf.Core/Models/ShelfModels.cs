@@ -116,7 +116,8 @@ public sealed class AppSettings
     public int DefaultImageQuality { get; set; } = 82;
     public bool StripExifByDefault { get; set; } = true;
     public string? CustomOutputDirectory { get; set; }
-    public bool KeepShelfPinned { get; set; }
+    // A drag target must stay above Explorer by default. Users can still unpin it explicitly.
+    public bool KeepShelfPinned { get; set; } = true;
     public bool DeveloperProPreviewUnlocked { get; set; }
     public bool HasCompletedOnboarding { get; set; }
     public int CompletedActionCount { get; set; }

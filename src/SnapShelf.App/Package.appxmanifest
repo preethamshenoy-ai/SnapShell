@@ -33,7 +33,7 @@
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
         DisplayName="SnapShelf"
-        Description="Floating Windows 11 action shelf and offline file engine crafted by Preetam Shenoy."
+        Description="A private drag shelf with offline PDF, image, ZIP, and phone-drop tools."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
