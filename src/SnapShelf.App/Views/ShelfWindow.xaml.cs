@@ -95,8 +95,14 @@ public sealed partial class ShelfWindow : Window
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarDragRegion);
+        // The title bar has its own Pin, Settings and Hide buttons, so collapse the system caption
+        // buttons; otherwise the system Close button sits on top of the Hide button.
+        _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
 
-        _appWindow.Resize(new SizeInt32(DefaultWindowWidth, DefaultWindowHeight));
+        // The defaults are effective pixels, but AppWindow sizes are physical pixels, so scale them
+        // for the display. Otherwise the shelf is cramped and clipped at 125-200% display scaling.
+        var (width, height) = WindowMessageHooks.ScaleToPhysicalPixels(_hwnd, DefaultWindowWidth, DefaultWindowHeight);
+        _appWindow.Resize(new SizeInt32(width, height));
 
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -106,7 +112,7 @@ public sealed partial class ShelfWindow : Window
             presenter.IsResizable = true;
         }
 
-        var (x, y) = WindowMessageHooks.GetClampedPositionNearCursor(_hwnd, DefaultWindowWidth, DefaultWindowHeight);
+        var (x, y) = WindowMessageHooks.GetClampedPositionNearCursor(_hwnd, width, height);
         _appWindow.Move(new PointInt32(x, y));
 
         _appWindow.Closing += (_, args) =>
@@ -869,7 +875,7 @@ public sealed partial class ShelfWindow : Window
 
         HyperlinkButton brandLink = new()
         {
-            Content = "Built by Preetam Shenoy — Updates & App #2 Waitlist",
+            Content = "Built by Preetam Shenoy — updates and support on GitHub",
             NavigateUri = new Uri("https://github.com/preethamshenoy-ai/SnapShell")
         };
 

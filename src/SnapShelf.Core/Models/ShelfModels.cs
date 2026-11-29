@@ -109,7 +109,8 @@ public sealed class AppSettings
     public bool ShakeToPopEnabled { get; set; } = true;
     public ShakeSensitivity ShakeSensitivity { get; set; } = ShakeSensitivity.Balanced;
     public bool GlobalHotkeyEnabled { get; set; } = true;
-    public bool AutoCatchScreenshotsEnabled { get; set; } = true;
+    // Opt-in: the privacy policy promises screenshots are caught only after the user turns this on.
+    public bool AutoCatchScreenshotsEnabled { get; set; }
     public bool WatchScreenshotsFolder { get; set; } = true;
     public bool WatchClipboardScreenshots { get; set; } = true;
     public ImageTargetFormat DefaultImageFormat { get; set; } = ImageTargetFormat.Jpg;

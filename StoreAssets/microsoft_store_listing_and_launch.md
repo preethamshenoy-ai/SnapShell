@@ -51,14 +51,14 @@
   > • Drag one item—or everything—into another folder, website, chat, or email.
   > • Native Windows 11 design. No account, ads, analytics, or cloud storage.
   >
-  > **Make it an offline toolkit with SnapShelf Pro ($2.99 once):**
+  > **Make it an offline toolkit with SnapShelf Pro (one-time purchase):**
   > • Merge or compress PDFs without uploading private documents
   > • Convert images and remove EXIF/GPS metadata
   > • Send files directly to a phone on the same Wi-Fi
   > • Auto-catch Windows screenshots
   > • Create standard or AES-256 encrypted ZIPs
   > • Keep color-coded project shelves across restarts
-- **Search Keywords:** `file shelf, drag and drop, temporary file holder, pdf merge offline, exif remover, wifi file transfer, encrypted zip, windows 11 utility`
+- **Search Keywords (Partner Center allows 7):** `file shelf, drag and drop, pdf merge offline, exif remover, wifi file transfer, encrypted zip, windows 11 utility`
 
 ### Localized Store Titles & Taglines (Weeks 3–4 Organic SEO)
 - **German (de-DE):** `SnapShelf — Schwebende Aktions-Ablage & Offline-Datei-Engine` — *Schütteln Sie beim Ziehen einer Datei die Maus: PDFs lokal zusammenführen, EXIF entfernen, per WLAN-QR ans Handy senden.*

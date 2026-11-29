@@ -455,33 +455,39 @@
                     </StackPanel>
                 </Grid>
 
-                <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="PdfMergeButton_Click" Padding="10,8">
+                <!-- Icon-and-label content gives no accessible name, so name each action explicitly. -->
+                <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Click="PdfMergeButton_Click" Padding="10,8"
+                        AutomationProperties.Name="{x:Bind ViewModel.PdfMergeLabel, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon Glyph="&#xEA90;" FontSize="13" />
                         <TextBlock Text="{x:Bind ViewModel.PdfMergeLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="PdfShrinkButton_Click" Padding="10,8">
+                <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Click="PdfShrinkButton_Click" Padding="10,8"
+                        AutomationProperties.Name="Compress PDF">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon Glyph="&#xE73F;" FontSize="13" />
                         <TextBlock Text="Compress PDF" FontSize="12" />
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" Click="ImageConvertButton_Click" Padding="10,8">
+                <Button Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" Click="ImageConvertButton_Click" Padding="10,8"
+                        AutomationProperties.Name="{x:Bind ViewModel.ImageActionLabel, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon Glyph="&#xEB9F;" FontSize="13" />
                         <TextBlock Text="{x:Bind ViewModel.ImageActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Click="QrDropButton_Click" Padding="10,8">
+                <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Click="QrDropButton_Click" Padding="10,8"
+                        AutomationProperties.Name="{x:Bind ViewModel.QrActionLabel, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon Glyph="&#xE8EA;" FontSize="13" />
                         <TextBlock Text="{x:Bind ViewModel.QrActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Button>
 
-                <Button Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch" Click="SmartZipButton_Click" Padding="10,8">
+                <Button Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch" Click="SmartZipButton_Click" Padding="10,8"
+                        AutomationProperties.Name="{x:Bind ViewModel.ZipActionLabel, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon Glyph="&#xE7B8;" FontSize="13" />
                         <TextBlock Text="{x:Bind ViewModel.ZipActionLabel, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis" />
