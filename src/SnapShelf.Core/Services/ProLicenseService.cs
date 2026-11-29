@@ -133,9 +133,13 @@ public sealed class ProLicenseService
         }
         catch (Exception ex)
         {
+            // The Developer Pro Preview toggle only exists in DEBUG builds, so only point to it there.
+            string hint = IsDeveloperPreviewAvailable
+                ? "You can toggle Developer Pro Preview in Settings for local testing."
+                : "Install SnapShelf from the Microsoft Store to purchase Pro.";
             return new ProPurchaseResult(
                 false,
-                $"Microsoft Store checkout requires MSIX Store association ({ex.GetType().Name}). You can toggle Developer Pro Preview in Settings for local testing.");
+                $"Microsoft Store checkout requires MSIX Store association ({ex.GetType().Name}). {hint}");
         }
     }
 

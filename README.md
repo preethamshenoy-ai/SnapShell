@@ -32,8 +32,11 @@ dotnet build src/SnapShelf.App/SnapShelf.App.csproj -p:Platform=x64 --no-restore
 ```
 
 ## MSIX Packaging & Store Setup
-1. Update `ProAddOnStoreId` in `src/SnapShelf.Core/Services/ProLicenseService.cs` and `<Identity>` in `src/SnapShelf.App/Package.appxmanifest` with your Partner Center reserved Store IDs.
-2. For local testing without Microsoft Store association, open **Settings** in SnapShelf and enable **Developer Pro Preview** (or click **Try Dev Preview** in the Pro upgrade dialog).
+1. Partner Center IDs are already configured, so there are no placeholders to replace:
+   - App Store ID `9NZLWXRQ8WMB` (`AppStoreId`) and Pro add-on Store ID `9MWKBQ8GPK5B` (`ProAddOnStoreId`) in `src/SnapShelf.Core/Services/ProLicenseService.cs`.
+   - Package identity `PreetamShenoy.SnapShelfActionShelfFileEngine` with publisher `CN=9EB9AD0D-A7E1-41FE-9350-58CBA5BDD1DC` in `src/SnapShelf.App/Package.appxmanifest`.
+   - `tests/SnapShelf.Core.Tests/ProLicenseServiceTests.cs` pins both Store IDs so a placeholder cannot slip back in.
+2. To test Pro features without Microsoft Store association, run a **Debug** build, open **Settings** in SnapShelf, and turn on **Developer Pro Preview**. The toggle is compiled out of Release builds, where Pro unlocks only through a Store purchase or **Restore Purchase**.
 3. Publish MSIX for Store certification:
 ```powershell
 dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true
