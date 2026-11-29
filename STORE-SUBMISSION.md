@@ -108,7 +108,7 @@ Partner Center limits this field to 500 characters. Submitted text (459 characte
 
 ## Current Status
 
-**The app is in certification** (submitted 29 November 2026). Microsoft says certification usually takes a few hours and can take up to 3 business days. It publishes automatically as soon as it passes.
+**Submission 1 is back in draft** (30 November 2026). Its `1.0.0.0` certification was cancelled at Pre-processing so the `1.0.1.0` package, which has the Pro license fix, can replace it. All other sections are unchanged. Next: upload `1.0.1.0`, remove `1.0.0.0` from Packages, and submit for certification again. Microsoft says certification usually takes a few hours and can take up to 3 business days. The app publishes automatically as soon as it passes.
 
 ## Release Blocker for Selling Pro: Ship 1.0.1.0 First
 
@@ -179,3 +179,4 @@ dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64
 | 2026-11-29 | Claude | Add-on SnapShelfPro | All sections Complete, but Partner Center blocks submission until the parent app is published. Not submitted. |
 | 2026-11-30 | Claude | PR #2 review | Found that `1.0.0.0` loses a paid Pro unlock on restart (`AddOnLicenses` is keyed by SKU Store ID). Fixed in `82a9340`, package bumped to `1.0.1.0`; 25/25 tests pass. |
 | 2026-11-30 | Claude | Built `1.0.1.0` Store MSIX | Built and inspected (SHA-256 `954C83D2…790D85`); identity, version, capabilities and file list correct, and the fix is embedded. Not uploaded. |
+| 2026-11-30 | Claude | App: Cancelled certification | At the publisher's request, cancelled Submission 1 (`1.0.0.0`) while it was still at Pre-processing. Status is now **In draft**, and all other sections are kept. |
