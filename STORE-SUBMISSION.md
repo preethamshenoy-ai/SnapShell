@@ -116,6 +116,32 @@ Package `1.0.0.0` (in certification) cannot recognize a Pro purchase after a res
 
 The fix matches the product prefix (`ProLicenseService.IsProAddOnSku`, with unit tests), and the package version is now `1.0.1.0`. Nobody can buy Pro yet, because the add-on can only be submitted once the app is published. Keep it that way until `1.0.1.0` is live.
 
+### 1.0.1.0 package (next upload)
+
+Built on 30 November 2026 from commit `82a9340` with:
+
+```powershell
+dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true '-p:AppxPackageDir=AppPackages\Store\x64\'
+```
+
+**Upload only this file:**
+
+`src/SnapShelf.App/AppPackages/Store/x64/SnapShelf.App_1.0.1.0_x64_Test/SnapShelf.App_1.0.1.0_x64.msix`
+
+| Check | Result |
+|---|---|
+| Size | 111,089,070 bytes (105.94 MB) |
+| SHA-256 | `954C83D20EB6CC4E1953C37248DD5FE6687F279DC5C84E620189C2D2CC790D85` |
+| Identity | `PreetamShenoy.SnapShelfActionShelfFileEngine`, `CN=9EB9AD0D-A7E1-41FE-9350-58CBA5BDD1DC`, version `1.0.1.0`, x64 |
+| Display name | `SnapShelf: Action Shelf & File Engine` |
+| Device family | `Windows.Desktop`, min `10.0.19041.0` |
+| Capabilities | `internetClient`, `privateNetworkClientServer`, `runFullTrust` (unchanged) |
+| File list | Identical to the `1.0.0.0` package |
+| Pro fix embedded | `SnapShelf.Core.dll` contains `IsProAddOnSku`, the add-on ID `9MWKBQ8GPK5B`, and the SKU prefix `9MWKBQ8GPK5B/` |
+| Release gating | `SnapShelf.App.dll` has no Developer Pro Preview toggle |
+| Build result | Succeeded; the only warning is the expected optional-symbols warning for missing `mspdbcmf.exe` |
+| WACK | Not run on this build (it needs an elevated prompt). The manifest and file list match the WACK-passed `1.0.0.0` build. |
+
 ## Remaining Submission Steps
 
 1. Watch the app's certification result in Partner Center (or the notification email). If it fails, fix what the report names and resubmit with the `1.0.1.0` package.
@@ -151,3 +177,5 @@ The fix matches the product prefix (`ProLicenseService.IsProAddOnSku`, with unit
 | 2026-11-29 | Claude | App: Submission options | runFullTrust justification entered (459 characters, under the 500 limit) and saved. Publishing left at "as soon as it passes certification". |
 | 2026-11-29 | Claude | App: Submitted for certification | All sections Complete; status now **In certification**. |
 | 2026-11-29 | Claude | Add-on SnapShelfPro | All sections Complete, but Partner Center blocks submission until the parent app is published. Not submitted. |
+| 2026-11-30 | Claude | PR #2 review | Found that `1.0.0.0` loses a paid Pro unlock on restart (`AddOnLicenses` is keyed by SKU Store ID). Fixed in `82a9340`, package bumped to `1.0.1.0`; 25/25 tests pass. |
+| 2026-11-30 | Claude | Built `1.0.1.0` Store MSIX | Built and inspected (SHA-256 `954C83D2…790D85`); identity, version, capabilities and file list correct, and the fix is embedded. Not uploaded. |
