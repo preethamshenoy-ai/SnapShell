@@ -108,7 +108,7 @@ Partner Center limits this field to 500 characters. Submitted text (459 characte
 
 ## Current Status
 
-**Submission 1 is back in draft** (30 November 2026). Its `1.0.0.0` certification was cancelled at Pre-processing so the `1.0.1.0` package, which has the Pro license fix, can replace it. All other sections are unchanged. `1.0.1.0` is uploaded, has replaced `1.0.0.0`, and shows **Validated**, and every section shows Complete. Next: **Submit for certification**. Microsoft says certification usually takes a few hours and can take up to 3 business days. The app publishes automatically as soon as it passes.
+**The app is in certification with `1.0.1.0`** (resubmitted 30 November 2026). The original `1.0.0.0` certification was cancelled at Pre-processing so the `1.0.1.0` package, which has the Pro license fix, could replace it. All other sections are unchanged. Microsoft says certification usually takes a few hours and can take up to 3 business days. The app publishes automatically as soon as it passes.
 
 ## Release Blocker for Selling Pro: Ship 1.0.1.0 First
 
@@ -144,8 +144,8 @@ dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64
 
 ## Remaining Submission Steps
 
-1. Watch the app's certification result in Partner Center (or the notification email). If it fails, fix what the report names and resubmit with the `1.0.1.0` package.
-2. Build the `1.0.1.0` Store MSIX from this branch and submit it as an app update (or, if `1.0.0.0` is still in certification, cancel that submission and upload `1.0.1.0` instead).
+1. Watch the app's certification result in Partner Center (or the notification email). If it fails, fix what the report names and resubmit.
+2. ~~Build the `1.0.1.0` Store MSIX and swap it in for `1.0.0.0`.~~ Done 30 November 2026; `1.0.1.0` is in certification.
 3. After `1.0.1.0` is **published**, open the `SnapShelfPro` add-on submission (`9MWKBQ8GPK5B`, submission `1152921505702536348`) and click **Submit to the Store**. All of its sections are already Complete; Partner Center blocks add-on submission until the parent app is published.
 4. Once both are live, install SnapShelf from the Store on a clean account, buy Pro, **close SnapShelf from the tray and relaunch it**, and confirm Pro is still unlocked. Then confirm **Restore** on a second PC or account.
 
@@ -182,3 +182,4 @@ dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64
 | 2026-11-30 | Claude | App: Cancelled certification | At the publisher's request, cancelled Submission 1 (`1.0.0.0`) while it was still at Pre-processing. Status is now **In draft**, and all other sections are kept. |
 | 2026-11-30 | Publisher | App: Package upload | `SnapShelf.App_1.0.1.0_x64.msix` (105.9 MB, v1.0.1.0, X64) uploaded in place of `1.0.0.0`; **Validated**. |
 | 2026-11-30 | Claude | App: Packages device family | The upload had re-ticked "Let Microsoft decide" for future device families. Unticked it again (Windows 10/11 Desktop only) and saved; confirmed after a reload. All sections Complete. |
+| 2026-11-30 | Claude | App: Submitted for certification | At the publisher's request, resubmitted Submission 1 with `1.0.1.0`. Status is now **In certification**. |
