@@ -12,11 +12,13 @@
    - Verify **Publisher Display Name** is set to `Preetam Shenoy`.
 2. **Payout & IRS Form W-8BEN (India–US DTAA):**
    - In Partner Center **Payout and Tax Profile**, submit **Form W-8BEN** with your Indian **PAN** as Foreign Tax ID (FTIN) to claim India–US DTAA treaty withholding reduction instead of the default 30% US withholding.
-3. **Reserve App Name & Durable Pro Add-on:**
-   - Reserve `SnapShelf` in Partner Center.
-   - Create one **Durable Add-on** priced at **USD $2.99** (Lifetime, Product ID e.g. `SnapShelfPro`).
-   - Copy the generated **Store ID** (e.g., `9N...`) into `ProAddOnStoreId` in `src/SnapShelf.Core/Services/ProLicenseService.cs`.
-   - Associate `src/SnapShelf.App/Package.appxmanifest` (`Identity Name` and `Publisher` CN) with your Partner Center app identity.
+3. **Reserved App & Durable Pro Add-on (Configured):**
+   - **Reserved App Name:** `SnapShelf: Action Shelf & File Engine` (`Store ID: 9NZLWXRQ8WMB`)
+   - **Package Identity Name:** `PreetamShenoy.SnapShelfActionShelfFileEngine`
+   - **Publisher CN:** `CN=9EB9AD0D-A7E1-41FE-9350-58CBA5BDD1DC`
+   - **Package Family Name:** `PreetamShenoy.SnapShelfActionShelfFileEngine_2rp36cd9831vm`
+   - **Durable Add-on:** `SnapShelfPro` (`Store ID: 9MWKBQ8GPK5B`, priced at USD `$2.99` worldwide)
+   - Both `ProLicenseService.cs` and `Package.appxmanifest` are already updated with these exact Partner Center IDs. Remember to complete the remaining Add-on submission fields (Description, 300x300 PNG icon, Properties, Age rating) and publish the parent app first before submitting `SnapShelfPro`.
 4. **Build Signed-by-Store Release MSIX:**
    ```powershell
    dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true --no-restore

@@ -12,8 +12,8 @@ public sealed record ProPurchaseResult(bool Succeeded, string Message);
 /// </summary>
 public sealed class ProLicenseService
 {
-    // Replace with the actual Partner Center Add-on Store ID once reserved in Microsoft Partner Center.
-    public const string ProAddOnStoreId = "9NSNAPSHELFPR";
+    public const string AppStoreId = "9NZLWXRQ8WMB";
+    public const string ProAddOnStoreId = "9MWKBQ8GPK5B";
     public const string ProAddOnPriceLabel = "$2.99";
 
     private readonly AppSettings _settings;
