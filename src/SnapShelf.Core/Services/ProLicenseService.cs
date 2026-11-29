@@ -49,11 +49,12 @@ public sealed class ProLicenseService
             StoreContext context = StoreContext.GetDefault();
             StoreAppLicense license = await context.GetAppLicenseAsync();
 
-            bool owned = false;
-            if (license.AddOnLicenses.TryGetValue(ProAddOnStoreId, out StoreLicense? addOn) && addOn.IsActive)
-            {
-                owned = true;
-            }
+            // AddOnLicenses is keyed by SKU Store ID ("9MWKBQ8GPK5B/000N"), not the product Store ID,
+            // so an exact lookup on ProAddOnStoreId never matches and a paid Pro unlock would be lost
+            // on the next launch. Match on the product prefix instead.
+            bool owned = license.AddOnLicenses.Any(entry =>
+                entry.Value.IsActive &&
+                (IsProAddOnSku(entry.Key) || IsProAddOnSku(entry.Value.SkuStoreId)));
 
             try
             {
@@ -142,6 +143,15 @@ public sealed class ProLicenseService
                 $"Microsoft Store checkout requires MSIX Store association ({ex.GetType().Name}). {hint}");
         }
     }
+
+    /// <summary>
+    /// True when a Store ID names the Pro add-on: either the product Store ID itself or one of its
+    /// SKU Store IDs, which have the form "&lt;product Store ID&gt;/&lt;4-character SKU ID&gt;".
+    /// </summary>
+    public static bool IsProAddOnSku(string? storeId) =>
+        !string.IsNullOrEmpty(storeId) &&
+        (storeId.Equals(ProAddOnStoreId, StringComparison.OrdinalIgnoreCase) ||
+         storeId.StartsWith(ProAddOnStoreId + "/", StringComparison.OrdinalIgnoreCase));
 
     public void SetDeveloperPreviewUnlocked(bool unlocked)
     {

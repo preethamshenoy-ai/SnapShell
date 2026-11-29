@@ -15,7 +15,7 @@ This file is the operational record for submitting SnapShelf to the Microsoft St
 | Publisher | `CN=9EB9AD0D-A7E1-41FE-9350-58CBA5BDD1DC` |
 | Publisher display name | `Preetam Shenoy` |
 | Package family name | `PreetamShenoy.SnapShelfActionShelfFileEngine_2rp36cd9831vm` |
-| Package version | `1.0.0.0` |
+| Package version | `1.0.0.0` submitted; `1.0.1.0` in source (see Release Blocker) |
 | Pro durable add-on | `SnapShelfPro` |
 | Pro Store ID | `9MWKBQ8GPK5B` |
 | Pro price | USD `$2.99`, one time |
@@ -110,11 +110,18 @@ Partner Center limits this field to 500 characters. Submitted text (459 characte
 
 **The app is in certification** (submitted 29 November 2026). Microsoft says certification usually takes a few hours and can take up to 3 business days. It publishes automatically as soon as it passes.
 
+## Release Blocker for Selling Pro: Ship 1.0.1.0 First
+
+Package `1.0.0.0` (in certification) cannot recognize a Pro purchase after a restart. `ProLicenseService.RefreshAsync` looked up `StoreAppLicense.AddOnLicenses` by the add-on's product Store ID (`9MWKBQ8GPK5B`), but Microsoft keys that dictionary by **SKU** Store ID (`9MWKBQ8GPK5B/000N`). The exact lookup never matches, so a buyer gets Pro until they close SnapShelf, then loses it, and **Restore** reports "No active SnapShelf Pro license found". That means refunds and one-star reviews.
+
+The fix matches the product prefix (`ProLicenseService.IsProAddOnSku`, with unit tests), and the package version is now `1.0.1.0`. Nobody can buy Pro yet, because the add-on can only be submitted once the app is published. Keep it that way until `1.0.1.0` is live.
+
 ## Remaining Submission Steps
 
-1. Watch the app's certification result in Partner Center (or the notification email). If it fails, fix what the report names and resubmit.
-2. After SnapShelf is **published**, open the `SnapShelfPro` add-on submission (`9MWKBQ8GPK5B`, submission `1152921505702536348`) and click **Submit to the Store**. All of its sections are already Complete; Partner Center blocks add-on submission until the parent app is published.
-3. Once both are live, install SnapShelf from the Store on a clean account and confirm the Pro purchase and Restore flows.
+1. Watch the app's certification result in Partner Center (or the notification email). If it fails, fix what the report names and resubmit with the `1.0.1.0` package.
+2. Build the `1.0.1.0` Store MSIX from this branch and submit it as an app update (or, if `1.0.0.0` is still in certification, cancel that submission and upload `1.0.1.0` instead).
+3. After `1.0.1.0` is **published**, open the `SnapShelfPro` add-on submission (`9MWKBQ8GPK5B`, submission `1152921505702536348`) and click **Submit to the Store**. All of its sections are already Complete; Partner Center blocks add-on submission until the parent app is published.
+4. Once both are live, install SnapShelf from the Store on a clean account, buy Pro, **close SnapShelf from the tray and relaunch it**, and confirm Pro is still unlocked. Then confirm **Restore** on a second PC or account.
 
 ## Submission Log
 

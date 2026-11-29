@@ -55,13 +55,15 @@ The review also confirmed the single-instance lifecycle, UI-thread dispatch, err
 
 ## Verification
 
-- `SnapShelf.Core.Tests`: **15/15 passed**.
+- `SnapShelf.Core.Tests`: **25/25 passed** in Release and Debug (30 November 2026, after the Pro license fix).
 - Debug app build: **0 warnings, 0 errors**.
 - Release app build: **0 warnings, 0 errors**.
 - Manual DPI and visual checks completed for the empty shelf, populated shelf, action layout, thumbnails, drag state, and Pro dialog.
 - Git whitespace validation completed successfully.
 
 ## Remaining Launch Work
+
+**Before Pro goes on sale:** publish package `1.0.1.0`. Package `1.0.0.0` loses a paid Pro unlock on restart; see the Release Blocker in `STORE-SUBMISSION.md`.
 
 These are publishing tasks rather than code blockers:
 

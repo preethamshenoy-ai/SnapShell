@@ -9,7 +9,7 @@
   <Identity
     Name="PreetamShenoy.SnapShelfActionShelfFileEngine"
     Publisher="CN=9EB9AD0D-A7E1-41FE-9350-58CBA5BDD1DC"
-    Version="1.0.0.0" />
+    Version="1.0.1.0" />
 
   <mp:PhoneIdentity PhoneProductId="8df9884e-5561-4ace-9db2-797ca3ea73a1" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

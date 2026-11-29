@@ -28,4 +28,27 @@ public sealed class ProLicenseServiceTests
         Assert.False(service.IsDeveloperPreviewAvailable);
 #endif
     }
+
+    // StoreAppLicense.AddOnLicenses is keyed by SKU Store ID ("<product Store ID>/<SKU ID>").
+    // A paid Pro license must still be recognized on the next launch.
+    [Theory]
+    [InlineData("9MWKBQ8GPK5B/000N")]
+    [InlineData("9MWKBQ8GPK5B/0010")]
+    [InlineData("9mwkbq8gpk5b/000n")]
+    [InlineData("9MWKBQ8GPK5B")]
+    public void IsProAddOnSku_MatchesProductAndSkuStoreIds(string storeId)
+    {
+        Assert.True(ProLicenseService.IsProAddOnSku(storeId));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("9NZLWXRQ8WMB/000N")]
+    [InlineData("9MWKBQ8GPK5BX/000N")]
+    [InlineData("9MWKBQ8GPK5")]
+    public void IsProAddOnSku_RejectsOtherProducts(string? storeId)
+    {
+        Assert.False(ProLicenseService.IsProAddOnSku(storeId));
+    }
 }
