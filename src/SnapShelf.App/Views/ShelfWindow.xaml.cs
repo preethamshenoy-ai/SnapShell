@@ -22,6 +22,9 @@ namespace SnapShelf.App.Views;
 
 public sealed partial class ShelfWindow : Window
 {
+    private const int DefaultWindowWidth = 500;
+    private const int DefaultWindowHeight = 660;
+
     private readonly nint _hwnd;
     private readonly AppWindow _appWindow;
     private readonly MouseShakeHook _shakeHook;
@@ -92,18 +95,24 @@ public sealed partial class ShelfWindow : Window
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBarDragRegion);
+        // The title bar has its own Pin, Settings and Hide buttons, so collapse the system caption
+        // buttons; otherwise the system Close button sits on top of the Hide button.
+        _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Collapsed;
 
-        _appWindow.Resize(new SizeInt32(460, 560));
+        // The defaults are effective pixels, but AppWindow sizes are physical pixels, so scale them
+        // for the display. Otherwise the shelf is cramped and clipped at 125-200% display scaling.
+        var (width, height) = WindowMessageHooks.ScaleToPhysicalPixels(_hwnd, DefaultWindowWidth, DefaultWindowHeight);
+        _appWindow.Resize(new SizeInt32(width, height));
 
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.IsAlwaysOnTop = true;
+            presenter.IsAlwaysOnTop = ViewModel.IsPinned;
             presenter.IsMaximizable = false;
             presenter.IsMinimizable = false;
             presenter.IsResizable = true;
         }
 
-        var (x, y) = WindowMessageHooks.GetClampedPositionNearCursor(_hwnd, 460, 560);
+        var (x, y) = WindowMessageHooks.GetClampedPositionNearCursor(_hwnd, width, height);
         _appWindow.Move(new PointInt32(x, y));
 
         _appWindow.Closing += (_, args) =>
@@ -118,6 +127,12 @@ public sealed partial class ShelfWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(() => ViewModel_PropertyChanged(sender, e));
+            return;
+        }
+
         switch (e.PropertyName)
         {
             case nameof(ShelfViewModel.IsProUnlocked):
@@ -162,6 +177,7 @@ public sealed partial class ShelfWindow : Window
         bool hasItems = ViewModel.Items.Count > 0;
         EmptyStatePanel.Visibility = hasItems ? Visibility.Collapsed : Visibility.Visible;
         ItemsListView.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
+        ActionsPanel.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateProBadgeVisual()
@@ -174,7 +190,7 @@ public sealed partial class ShelfWindow : Window
         }
         else
         {
-            ProBadgeText.Text = "FREE • Upgrade $2.99";
+            ProBadgeText.Text = "GET PRO";
             ProBadgeButton.ClearValue(Control.BackgroundProperty);
             ProBadgeButton.ClearValue(Control.ForegroundProperty);
         }
@@ -183,9 +199,11 @@ public sealed partial class ShelfWindow : Window
     private void UpdatePinVisual()
     {
         PinIcon.Glyph = ViewModel.IsPinned ? "\uE840" : "\uE718";
+        PinButton.SetValue(ToolTipService.ToolTipProperty,
+            ViewModel.IsPinned ? "Shelf stays above other windows" : "Keep shelf above other windows");
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.IsAlwaysOnTop = true;
+            presenter.IsAlwaysOnTop = ViewModel.IsPinned;
         }
     }
 
@@ -196,8 +214,8 @@ public sealed partial class ShelfWindow : Window
 
     private void ShowShelfNearCursor(POINT? pt)
     {
-        int w = _appWindow.Size.Width > 0 ? _appWindow.Size.Width : 460;
-        int h = _appWindow.Size.Height > 0 ? _appWindow.Size.Height : 560;
+        int w = _appWindow.Size.Width > 0 ? _appWindow.Size.Width : DefaultWindowWidth;
+        int h = _appWindow.Size.Height > 0 ? _appWindow.Size.Height : DefaultWindowHeight;
         var (x, y) = WindowMessageHooks.GetClampedPositionNearCursor(_hwnd, w, h, pt);
         _appWindow.Move(new PointInt32(x, y));
         ShowShelfAtCurrentPosition();
@@ -208,6 +226,9 @@ public sealed partial class ShelfWindow : Window
         _appWindow.Show();
         Activate();
     }
+
+    /// <summary>Shows the shelf when SnapShelf is launched again while already running.</summary>
+    public void ShowForRelaunch() => ShowShelfNearCursor(null);
 
     private void ToggleShelfNearCursor()
     {
@@ -228,11 +249,20 @@ public sealed partial class ShelfWindow : Window
         await _screenshotWatcher.TryCaptureClipboardBitmapAsync();
     }
 
+    private void RootGrid_DragEnter(object sender, DragEventArgs e)
+    {
+        if (CanAcceptDrop(e.DataView))
+        {
+            DropSurface.BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 0, 120, 212));
+            DropSurface.BorderThickness = new Thickness(2);
+        }
+    }
+
+    private void RootGrid_DragLeave(object sender, DragEventArgs e) => ResetDropSurface();
+
     private void RootGrid_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems) ||
-            e.DataView.Contains(StandardDataFormats.WebLink) ||
-            e.DataView.Contains(StandardDataFormats.Text))
+        if (CanAcceptDrop(e.DataView))
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.Caption = $"Stage on {ViewModel.ActiveShelf.Name}";
@@ -242,31 +272,50 @@ public sealed partial class ShelfWindow : Window
 
     private async void RootGrid_Drop(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        ResetDropSurface();
+        try
         {
-            IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
-            foreach (IStorageItem item in items)
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
-                if (!string.IsNullOrWhiteSpace(item.Path))
+                IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
+                foreach (IStorageItem item in items)
                 {
-                    ViewModel.AddPathItem(item.Path);
+                    if (!string.IsNullOrWhiteSpace(item.Path))
+                    {
+                        ViewModel.AddPathItem(item.Path);
+                    }
                 }
+                return;
             }
-            return;
-        }
 
-        if (e.DataView.Contains(StandardDataFormats.WebLink))
-        {
-            Uri uri = await e.DataView.GetWebLinkAsync();
-            ViewModel.AddUrlOrText(uri.ToString());
-            return;
-        }
+            if (e.DataView.Contains(StandardDataFormats.WebLink))
+            {
+                Uri uri = await e.DataView.GetWebLinkAsync();
+                ViewModel.AddUrlOrText(uri.ToString());
+                return;
+            }
 
-        if (e.DataView.Contains(StandardDataFormats.Text))
-        {
-            string text = await e.DataView.GetTextAsync();
-            ViewModel.AddUrlOrText(text);
+            if (e.DataView.Contains(StandardDataFormats.Text))
+            {
+                string text = await e.DataView.GetTextAsync();
+                ViewModel.AddUrlOrText(text);
+            }
         }
+        catch (Exception ex)
+        {
+            ViewModel.StatusMessage = $"Could not add the dropped item: {ex.Message}";
+        }
+    }
+
+    private static bool CanAcceptDrop(DataPackageView dataView) =>
+        dataView.Contains(StandardDataFormats.StorageItems) ||
+        dataView.Contains(StandardDataFormats.WebLink) ||
+        dataView.Contains(StandardDataFormats.Text);
+
+    private void ResetDropSurface()
+    {
+        DropSurface.ClearValue(Border.BorderBrushProperty);
+        DropSurface.BorderThickness = new Thickness(1);
     }
 
     private async void ItemsListView_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
@@ -346,35 +395,64 @@ public sealed partial class ShelfWindow : Window
 
     private async Task ShowProUpgradeDialogAsync(ProFeatureKind? feature)
     {
+        string price = ViewModel.LicenseService.LocalizedPriceLabel;
         var (title, desc) = feature.HasValue
             ? ProLicenseService.DescribeFeature(feature.Value)
-            : ("Unlock SnapShelf Pro ($2.99)", "One-time lifetime unlock for all 5 offline power engines.");
+            : ("Make SnapShelf your offline toolkit", "One small purchase unlocks every local action, forever.");
 
-        StackPanel body = new() { Spacing = 10 };
+        StackPanel body = new() { Spacing = 7 };
         body.Children.Add(new TextBlock
         {
             Text = desc,
             TextWrapping = TextWrapping.Wrap
         });
 
-        body.Children.Add(new TextBlock
+        body.Children.Add(new Border
         {
-            Text = "Included forever for $2.99 (no subscription, 100% offline):",
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Margin = new Thickness(0, 4, 0, 0)
+            Background = new SolidColorBrush(ColorHelper.FromArgb(24, 0, 120, 212)),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10, 7, 10, 7),
+            Margin = new Thickness(0, 3, 0, 1),
+            Child = new TextBlock
+            {
+                Text = $"{price} once  •  No subscription  •  Files stay on your PC",
+                FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            }
         });
 
         string[] bullets =
         [
-            "• 1-Click Offline PDF Merge & Shrink",
-            "• Batch Image Convert (HEIC/PNG/WebP/JPG) & EXIF/GPS Strip",
-            "• Local Wi-Fi QR Phone Drop (iPhone & Android)",
-            "• Auto-Catch Windows Screenshots (Win+Shift+S)",
-            "• AES-256 Smart ZIP & Persistent Color-Coded Shelves"
+            "Merge and compress PDFs",
+            "Convert images and remove EXIF/GPS data",
+            "Send files to a phone over local Wi-Fi",
+            "Auto-catch Windows screenshots",
+            "Create encrypted ZIPs and project shelves"
         ];
         foreach (string line in bullets)
         {
-            body.Children.Add(new TextBlock { Text = line, FontSize = 12, Opacity = 0.85 });
+            Grid featureRow = new() { ColumnSpacing = 8 };
+            featureRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            featureRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            featureRow.Children.Add(new FontIcon
+            {
+                Glyph = "\uE73E",
+                FontSize = 11,
+                Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 16, 124, 16)),
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 3, 0, 0)
+            });
+            TextBlock featureText = new()
+            {
+                Text = line,
+                FontSize = 12,
+                Opacity = 0.88,
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetColumn(featureText, 1);
+            featureRow.Children.Add(featureText);
+            body.Children.Add(featureRow);
         }
 
         ContentDialog dialog = new()
@@ -382,9 +460,9 @@ public sealed partial class ShelfWindow : Window
             XamlRoot = RootGrid.XamlRoot,
             Title = title,
             Content = body,
-            PrimaryButtonText = $"Unlock Pro — {ProLicenseService.ProAddOnPriceLabel}",
-            SecondaryButtonText = "Try Dev Preview",
-            CloseButtonText = "Not Now",
+            PrimaryButtonText = $"Buy {price}",
+            SecondaryButtonText = "Restore",
+            CloseButtonText = "Not now",
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -397,9 +475,9 @@ public sealed partial class ShelfWindow : Window
         }
         else if (res == ContentDialogResult.Secondary)
         {
-            ViewModel.LicenseService.SetDeveloperPreviewUnlocked(true);
+            ProPurchaseResult restored = await ViewModel.LicenseService.RestorePurchasesAsync();
+            ViewModel.StatusMessage = restored.Message;
             ViewModel.SaveState();
-            ViewModel.StatusMessage = "Developer Pro Preview enabled locally.";
         }
     }
 
@@ -467,47 +545,71 @@ public sealed partial class ShelfWindow : Window
         }
     }
 
-    private void DeleteShelfButton_Click(object sender, RoutedEventArgs e)
+    private async void DeleteShelfButton_Click(object sender, RoutedEventArgs e)
     {
+        bool isOnlyShelf = ViewModel.ShelfTabs.Count <= 1;
+        string title = isOnlyShelf ? "Clear Quick Shelf?" : $"Remove {ViewModel.ActiveShelf.Name}?";
+        string message = isOnlyShelf
+            ? "This removes every item from the shelf. Your original files stay where they are."
+            : $"This removes the shelf and its {ViewModel.ActiveShelf.Items.Count} item(s). Your original files stay where they are.";
+        if (!await ConfirmAsync(title, message, isOnlyShelf ? "Clear shelf" : "Remove shelf")) return;
         ViewModel.DeleteActiveShelf();
     }
 
     private async void AddFilesButton_Click(object sender, RoutedEventArgs e)
     {
-        FileOpenPicker picker = new();
-        InitializeWithWindow.Initialize(picker, _hwnd);
-        picker.FileTypeFilter.Add("*");
-        IReadOnlyList<StorageFile> files = await picker.PickMultipleFilesAsync();
-        foreach (StorageFile f in files)
+        try
         {
-            ViewModel.AddPathItem(f.Path);
+            FileOpenPicker picker = new();
+            InitializeWithWindow.Initialize(picker, _hwnd);
+            picker.FileTypeFilter.Add("*");
+            IReadOnlyList<StorageFile> files = await picker.PickMultipleFilesAsync();
+            foreach (StorageFile f in files)
+            {
+                ViewModel.AddPathItem(f.Path);
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.StatusMessage = $"Could not open the file picker: {ex.Message}";
         }
     }
 
     private async void PasteClipboardButton_Click(object sender, RoutedEventArgs e)
     {
-        DataPackageView view = Clipboard.GetContent();
-        if (view.Contains(StandardDataFormats.StorageItems))
+        try
         {
-            var items = await view.GetStorageItemsAsync();
-            foreach (var item in items)
+            DataPackageView view = Clipboard.GetContent();
+            if (view.Contains(StandardDataFormats.StorageItems))
             {
-                if (!string.IsNullOrWhiteSpace(item.Path)) ViewModel.AddPathItem(item.Path);
+                var items = await view.GetStorageItemsAsync();
+                foreach (var item in items)
+                {
+                    if (!string.IsNullOrWhiteSpace(item.Path)) ViewModel.AddPathItem(item.Path);
+                }
+            }
+            else if (view.Contains(StandardDataFormats.Bitmap))
+            {
+                await _screenshotWatcher.TryCaptureClipboardBitmapAsync();
+            }
+            else if (view.Contains(StandardDataFormats.WebLink))
+            {
+                Uri uri = await view.GetWebLinkAsync();
+                ViewModel.AddUrlOrText(uri.ToString());
+            }
+            else if (view.Contains(StandardDataFormats.Text))
+            {
+                string txt = await view.GetTextAsync();
+                ViewModel.AddUrlOrText(txt);
+            }
+            else
+            {
+                ViewModel.StatusMessage = "The clipboard does not contain a file, image, link, or text.";
             }
         }
-        else if (view.Contains(StandardDataFormats.Bitmap))
+        catch (Exception ex)
         {
-            await _screenshotWatcher.TryCaptureClipboardBitmapAsync();
-        }
-        else if (view.Contains(StandardDataFormats.WebLink))
-        {
-            Uri uri = await view.GetWebLinkAsync();
-            ViewModel.AddUrlOrText(uri.ToString());
-        }
-        else if (view.Contains(StandardDataFormats.Text))
-        {
-            string txt = await view.GetTextAsync();
-            ViewModel.AddUrlOrText(txt);
+            ViewModel.StatusMessage = $"Could not read the clipboard: {ex.Message}";
         }
     }
 
@@ -517,6 +619,54 @@ public sealed partial class ShelfWindow : Window
         {
             ViewModel.RemoveItem(id);
         }
+    }
+
+    private void OpenItemButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id })
+        {
+            ShelfItemViewModel? item = ViewModel.Items.FirstOrDefault(i => i.Id == id);
+            if (item is not null) ViewModel.OpenItem(item);
+        }
+    }
+
+    private void CopyItemButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id })
+        {
+            ShelfItemViewModel? item = ViewModel.Items.FirstOrDefault(i => i.Id == id);
+            if (item is null) return;
+            DataPackage pkg = new();
+            pkg.SetText(item.Value);
+            Clipboard.SetContent(pkg);
+            ViewModel.StatusMessage = $"Copied {item.Title} to clipboard.";
+        }
+    }
+
+    private void TryDemoButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.StageSampleDemoFiles();
+    }
+
+    private void DismissOnboardingButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.DismissOnboarding();
+    }
+
+    private void CloseLastActionBannerButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.DismissLastActionBanner();
+    }
+
+    private void RevealLastOutputButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.RevealLastOutputInExplorer();
+    }
+
+    private async void RateAppButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.LicenseService.RequestStoreReviewAsync(_hwnd);
+        ViewModel.MarkReviewPromptHandled();
     }
 
     private async void PdfMergeButton_Click(object sender, RoutedEventArgs e)
@@ -645,9 +795,28 @@ public sealed partial class ShelfWindow : Window
         }
     }
 
-    private void ClearShelfButton_Click(object sender, RoutedEventArgs e)
+    private async void ClearShelfButton_Click(object sender, RoutedEventArgs e)
     {
+        if (ViewModel.Items.Count == 0) return;
+        if (!await ConfirmAsync(
+                "Clear this shelf?",
+                $"Remove all {ViewModel.Items.Count} item(s) from {ViewModel.ActiveShelf.Name}? Your original files stay where they are.",
+                "Clear shelf")) return;
         ViewModel.ClearActiveShelfItems();
+    }
+
+    private async Task<bool> ConfirmAsync(string title, string message, string primaryButtonText)
+    {
+        ContentDialog dialog = new()
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = title,
+            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = primaryButtonText,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private void OpenOutputsButton_Click(object sender, RoutedEventArgs e)
@@ -688,11 +857,13 @@ public sealed partial class ShelfWindow : Window
             IsOn = ViewModel.Settings.AutoCatchScreenshotsEnabled
         };
 
+#if DEBUG
         ToggleSwitch devProSwitch = new()
         {
-            Header = "Developer Pro Preview (local testing without Store)",
+            Header = "Developer Pro Preview (DEBUG builds only)",
             IsOn = ViewModel.Settings.DeveloperProPreviewUnlocked
         };
+#endif
 
         TextBlock manifesto = new()
         {
@@ -704,8 +875,8 @@ public sealed partial class ShelfWindow : Window
 
         HyperlinkButton brandLink = new()
         {
-            Content = "Built by Preetam Shenoy — Follow updates & App #2 waitlist",
-            NavigateUri = new Uri("https://github.com/preetamshenoy")
+            Content = "Built by Preetam Shenoy — updates and support on GitHub",
+            NavigateUri = new Uri("https://github.com/preethamshenoy-ai/SnapShell")
         };
 
         StackPanel panel = new() { Spacing = 10 };
@@ -713,7 +884,9 @@ public sealed partial class ShelfWindow : Window
         panel.Children.Add(sensitivityBox);
         panel.Children.Add(hotkeySwitch);
         panel.Children.Add(screenshotSwitch);
+#if DEBUG
         panel.Children.Add(devProSwitch);
+#endif
         panel.Children.Add(new MenuFlyoutSeparator());
         panel.Children.Add(manifesto);
         panel.Children.Add(brandLink);
@@ -743,8 +916,14 @@ public sealed partial class ShelfWindow : Window
             {
                 _screenshotWatcher.StartFolderWatcher();
             }
+            else
+            {
+                _screenshotWatcher.StopFolderWatcher();
+            }
 
+#if DEBUG
             ViewModel.LicenseService.SetDeveloperPreviewUnlocked(devProSwitch.IsOn);
+#endif
             ViewModel.SaveState();
             ViewModel.StatusMessage = "Settings saved.";
         }

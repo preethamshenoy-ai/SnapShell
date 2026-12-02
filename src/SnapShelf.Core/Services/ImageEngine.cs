@@ -149,7 +149,9 @@ public sealed class ImageEngine
                 segmentLength >= 8 &&
                 source.AsSpan(segmentStart + 4, 6).SequenceEqual("Exif\0\0"u8))
             {
-                exifSegments.Add(source.AsSpan(segmentStart, segmentEnd - segmentStart).ToArray());
+                byte[] segmentCopy = source.AsSpan(segmentStart, segmentEnd - segmentStart).ToArray();
+                NormalizeExifOrientationInApp1Segment(segmentCopy);
+                exifSegments.Add(segmentCopy);
             }
 
             offset = segmentEnd;
@@ -168,6 +170,70 @@ public sealed class ImageEngine
         }
         preserved.Write(output, 2, output.Length - 2);
         await File.WriteAllBytesAsync(outputPath, preserved.ToArray(), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Resets EXIF IFD0 Orientation (0x0112) to 1 (TopLeft) because decoded pixels are already upright.
+    /// </summary>
+    private static void NormalizeExifOrientationInApp1Segment(byte[] segment)
+    {
+        const int tiffStart = 10; // FF E1 + len(2) + "Exif\0\0"(6)
+        if (segment.Length < tiffStart + 8) return;
+
+        bool littleEndian = segment[tiffStart] == (byte)'I' && segment[tiffStart + 1] == (byte)'I';
+        bool bigEndian = segment[tiffStart] == (byte)'M' && segment[tiffStart + 1] == (byte)'M';
+        if (!littleEndian && !bigEndian) return;
+
+        ushort magic = ReadUInt16(segment, tiffStart + 2, littleEndian);
+        if (magic != 42) return;
+
+        uint ifd0Rel = ReadUInt32(segment, tiffStart + 4, littleEndian);
+        long ifd0Pos = tiffStart + (long)ifd0Rel;
+        if (ifd0Pos < tiffStart || ifd0Pos + 2 > segment.Length) return;
+
+        ushort entryCount = ReadUInt16(segment, (int)ifd0Pos, littleEndian);
+        int entriesStart = (int)ifd0Pos + 2;
+        for (int i = 0; i < entryCount; i++)
+        {
+            int entryOffset = entriesStart + i * 12;
+            if (entryOffset + 12 > segment.Length) break;
+
+            ushort tag = ReadUInt16(segment, entryOffset, littleEndian);
+            if (tag == 0x0112)
+            {
+                ushort type = ReadUInt16(segment, entryOffset + 2, littleEndian);
+                uint count = ReadUInt32(segment, entryOffset + 4, littleEndian);
+                if (type == 3 && count == 1)
+                {
+                    WriteUInt16(segment, entryOffset + 8, 1, littleEndian);
+                }
+                break;
+            }
+        }
+    }
+
+    private static ushort ReadUInt16(byte[] buf, int offset, bool littleEndian) =>
+        littleEndian
+            ? (ushort)(buf[offset] | (buf[offset + 1] << 8))
+            : (ushort)((buf[offset] << 8) | buf[offset + 1]);
+
+    private static uint ReadUInt32(byte[] buf, int offset, bool littleEndian) =>
+        littleEndian
+            ? (uint)(buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16) | (buf[offset + 3] << 24))
+            : (uint)((buf[offset] << 24) | (buf[offset + 1] << 16) | (buf[offset + 2] << 8) | buf[offset + 3]);
+
+    private static void WriteUInt16(byte[] buf, int offset, ushort value, bool littleEndian)
+    {
+        if (littleEndian)
+        {
+            buf[offset] = (byte)(value & 0xFF);
+            buf[offset + 1] = (byte)(value >> 8);
+        }
+        else
+        {
+            buf[offset] = (byte)(value >> 8);
+            buf[offset + 1] = (byte)(value & 0xFF);
+        }
     }
 
     /// <summary>

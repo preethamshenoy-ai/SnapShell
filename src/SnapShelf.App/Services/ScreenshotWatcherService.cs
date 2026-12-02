@@ -50,6 +50,15 @@ public sealed class ScreenshotWatcherService : IDisposable
         _folderWatcher.Created += OnScreenshotFileCreated;
     }
 
+    public void StopFolderWatcher()
+    {
+        if (_folderWatcher is null) return;
+        _folderWatcher.EnableRaisingEvents = false;
+        _folderWatcher.Created -= OnScreenshotFileCreated;
+        _folderWatcher.Dispose();
+        _folderWatcher = null;
+    }
+
     private async void OnScreenshotFileCreated(object sender, FileSystemEventArgs e)
     {
         if (!_settings.AutoCatchScreenshotsEnabled || !_settings.WatchScreenshotsFolder) return;
@@ -136,12 +145,6 @@ public sealed class ScreenshotWatcherService : IDisposable
 
     public void Dispose()
     {
-        if (_folderWatcher is not null)
-        {
-            _folderWatcher.EnableRaisingEvents = false;
-            _folderWatcher.Created -= OnScreenshotFileCreated;
-            _folderWatcher.Dispose();
-            _folderWatcher = null;
-        }
+        StopFolderWatcher();
     }
 }

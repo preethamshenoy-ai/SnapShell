@@ -3,6 +3,8 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using SkiaSharp;
 using SnapShelf.Core.Models;
 using SnapShelf.Core.Services;
 using Windows.UI;
@@ -13,11 +15,6 @@ public sealed partial class ShelfItemViewModel : ObservableObject
 {
     public ShelfItem Model { get; }
 
-    public ShelfItemViewModel(ShelfItem model)
-    {
-        Model = model;
-    }
-
     public string Id => Model.Id;
     public ShelfItemKind Kind => Model.Kind;
     public string Title => Model.Title;
@@ -26,6 +23,29 @@ public sealed partial class ShelfItemViewModel : ObservableObject
     public bool IsLocalPath => Model.IsLocalPath;
     public bool IsImage => Model.IsImage;
     public bool IsPdf => Model.IsPdf;
+    public ImageSource? ThumbnailSource { get; }
+    public bool HasThumbnail => ThumbnailSource is not null;
+    public bool ShowFallbackGlyph => !HasThumbnail;
+
+    public ShelfItemViewModel(ShelfItem model, bool loadThumbnail = true)
+    {
+        Model = model;
+        if (loadThumbnail && model.IsImage && File.Exists(model.Value) &&
+            model.Extension is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp" or ".gif")
+        {
+            try
+            {
+                ThumbnailSource = new BitmapImage(new Uri(model.Value))
+                {
+                    DecodePixelWidth = 64
+                };
+            }
+            catch
+            {
+                ThumbnailSource = null;
+            }
+        }
+    }
 
     public string KindGlyph => Kind switch
     {
@@ -103,7 +123,7 @@ public sealed partial class ShelfViewModel : ObservableObject
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
-    public partial string StatusMessage { get; set; } = "Drag files, folders, URLs, or text here — or shake while dragging.";
+    public partial string StatusMessage { get; set; } = "Ready — shake while dragging or press Alt+Shift+D.";
 
     [ObservableProperty]
     public partial bool IsQrDropActive { get; set; }
@@ -116,6 +136,33 @@ public sealed partial class ShelfViewModel : ObservableObject
 
     [ObservableProperty]
     public partial byte[]? QrPngBytes { get; set; }
+
+    [ObservableProperty]
+    public partial string PdfMergeLabel { get; set; } = "PDF Merge";
+
+    [ObservableProperty]
+    public partial string ImageActionLabel { get; set; } = "Convert images";
+
+    [ObservableProperty]
+    public partial string QrActionLabel { get; set; } = "Phone drop";
+
+    [ObservableProperty]
+    public partial string ZipActionLabel { get; set; } = "Create ZIP";
+
+    [ObservableProperty]
+    public partial bool ShowOnboardingBanner { get; set; }
+
+    [ObservableProperty]
+    public partial bool HasLastActionBanner { get; set; }
+
+    [ObservableProperty]
+    public partial string LastActionBannerMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? LastOutputPath { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowReviewPromptBanner { get; set; }
 
     public AppSettings Settings => _state.Settings;
     public ProLicenseService LicenseService => _licenseService;
@@ -130,6 +177,8 @@ public sealed partial class ShelfViewModel : ObservableObject
         _licenseService = new ProLicenseService(_state.Settings);
         IsProUnlocked = _licenseService.IsProUnlocked;
         IsPinned = _state.Settings.KeepShelfPinned;
+        ShowOnboardingBanner = !_state.Settings.HasCompletedOnboarding;
+        ShowReviewPromptBanner = _state.Settings.CompletedActionCount >= 5 && !_state.Settings.HasPromptedForReview;
 
         _licenseService.LicenseChanged += () =>
         {
@@ -150,7 +199,17 @@ public sealed partial class ShelfViewModel : ObservableObject
         IsProUnlocked = _licenseService.IsProUnlocked;
     }
 
-    public void SaveState() => _persistence.Save(_state);
+    public void SaveState()
+    {
+        try
+        {
+            _persistence.Save(_state);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not save shelf state: {ex.Message}";
+        }
+    }
 
     public void SelectShelf(string shelfId)
     {
@@ -207,6 +266,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         ActiveShelf.Items.Add(item);
         Items.Add(new ShelfItemViewModel(item));
         RefreshActiveTabBadge();
+        RefreshActionLabels();
         SaveState();
         StatusMessage = isScreenshot
             ? $"Auto-caught screenshot: {item.Title}"
@@ -237,6 +297,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         ActiveShelf.Items.Add(item);
         Items.Add(new ShelfItemViewModel(item));
         RefreshActiveTabBadge();
+        RefreshActionLabels();
         SaveState();
         StatusMessage = isUrl ? $"Staged URL: {item.Title}" : "Staged text snippet.";
     }
@@ -251,6 +312,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         if (vm is not null) Items.Remove(vm);
 
         RefreshActiveTabBadge();
+        RefreshActionLabels();
         SaveState();
         StatusMessage = $"Removed {target.Title}.";
     }
@@ -260,6 +322,7 @@ public sealed partial class ShelfViewModel : ObservableObject
         ActiveShelf.Items.Clear();
         Items.Clear();
         RefreshActiveTabBadge();
+        RefreshActionLabels();
         SaveState();
         StatusMessage = "Shelf cleared.";
     }
@@ -301,7 +364,9 @@ public sealed partial class ShelfViewModel : ObservableObject
                 string outPath = Path.Combine(outDir, $"{stem}_shrunk_{stamp}.pdf");
                 PdfOperationResult res = await _pdfEngine.ShrinkAsync(eligible[0], outPath);
                 AddPathItem(res.OutputPath);
-                StatusMessage = $"Shrunk PDF ({res.PageCount} pg): {FormatDelta(res.InputTotalBytes, res.OutputBytes)}";
+                string summary = $"Shrunk PDF ({res.PageCount} pg): {FormatDelta(res.InputTotalBytes, res.OutputBytes)}";
+                StatusMessage = summary;
+                SetLastActionSuccess(summary, res.OutputPath);
                 return res.OutputPath;
             }
             else
@@ -309,9 +374,11 @@ public sealed partial class ShelfViewModel : ObservableObject
                 string outPath = Path.Combine(outDir, $"SnapShelf_Merged_{stamp}.pdf");
                 PdfOperationResult res = await _pdfEngine.MergeAsync(eligible, outPath, shrink);
                 AddPathItem(res.OutputPath);
-                StatusMessage = shrink
+                string summary = shrink
                     ? $"Merged & shrunk {res.PageCount} pages -> {Path.GetFileName(res.OutputPath)}"
                     : $"Merged {res.PageCount} pages -> {Path.GetFileName(res.OutputPath)}";
+                StatusMessage = summary;
+                SetLastActionSuccess(summary, res.OutputPath);
                 return res.OutputPath;
             }
         }
@@ -363,7 +430,12 @@ public sealed partial class ShelfViewModel : ObservableObject
             }
 
             string exifNote = stripExif ? " + EXIF/GPS stripped" : "";
-            StatusMessage = $"Converted {results.Count} image(s) to {format.ToString().ToUpperInvariant()}{exifNote} ({FormatDelta(before, after)}).";
+            string summary = $"Converted {results.Count} image(s) to {format.ToString().ToUpperInvariant()}{exifNote} ({FormatDelta(before, after)}).";
+            StatusMessage = summary;
+            if (results.Count > 0)
+            {
+                SetLastActionSuccess(summary, results[0].OutputPath);
+            }
             return results;
         }
         catch (Exception ex)
@@ -396,7 +468,9 @@ public sealed partial class ShelfViewModel : ObservableObject
             ZipResult res = await _zipEngine.CreateZipAsync(paths, outZip, password);
             AddPathItem(res.OutputPath);
             string lockTag = res.IsEncrypted ? " (AES-256 encrypted)" : "";
-            StatusMessage = $"Bundled {res.EntryCount} file(s){lockTag} -> {Path.GetFileName(res.OutputPath)}";
+            string summary = $"Bundled {res.EntryCount} file(s){lockTag} -> {Path.GetFileName(res.OutputPath)}";
+            StatusMessage = summary;
+            SetLastActionSuccess(summary, res.OutputPath);
             return res.OutputPath;
         }
         catch (Exception ex)
@@ -452,8 +526,15 @@ public sealed partial class ShelfViewModel : ObservableObject
 
     public void RevealOutputFolder()
     {
-        string dir = ShelfPersistenceService.ResolveOutputDirectory(Settings);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        try
+        {
+            string dir = ShelfPersistenceService.ResolveOutputDirectory(Settings);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not open the output folder: {ex.Message}";
+        }
     }
 
     public void SetPinned(bool pinned)
@@ -477,6 +558,123 @@ public sealed partial class ShelfViewModel : ObservableObject
         {
             Items.Add(new ShelfItemViewModel(item));
         }
+        RefreshActionLabels();
+    }
+
+    public void DismissOnboarding()
+    {
+        Settings.HasCompletedOnboarding = true;
+        ShowOnboardingBanner = false;
+        SaveState();
+    }
+
+    public void DismissLastActionBanner()
+    {
+        HasLastActionBanner = false;
+    }
+
+    public void MarkReviewPromptHandled()
+    {
+        Settings.HasPromptedForReview = true;
+        ShowReviewPromptBanner = false;
+        SaveState();
+    }
+
+    public void RevealLastOutputInExplorer()
+    {
+        if (!string.IsNullOrWhiteSpace(LastOutputPath) && File.Exists(LastOutputPath))
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{LastOutputPath}\"") { UseShellExecute = true });
+        }
+        else
+        {
+            RevealOutputFolder();
+        }
+    }
+
+    public void OpenItem(ShelfItemViewModel item)
+    {
+        try
+        {
+            if (item.Kind == ShelfItemKind.Url || (item.IsLocalPath && (File.Exists(item.Value) || Directory.Exists(item.Value))))
+            {
+                Process.Start(new ProcessStartInfo(item.Value) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not open item: {ex.Message}";
+        }
+    }
+
+    public void StageSampleDemoFiles()
+    {
+        try
+        {
+            string samplesDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SnapShelf",
+                "Samples");
+            Directory.CreateDirectory(samplesDir);
+
+            string samplePng = Path.Combine(samplesDir, "Sample_Receipt.png");
+            if (!File.Exists(samplePng))
+            {
+                using SKBitmap bmp = new(640, 400);
+                using SKCanvas canvas = new(bmp);
+                canvas.Clear(new SKColor(15, 23, 42));
+                using SKPaint cardPaint = new() { Color = new SKColor(0, 120, 212), IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(40, 40, 600, 360), 20), cardPaint);
+                using SKPaint stripePaint = new() { Color = SKColors.White, IsAntialias = true };
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 100, 380, 130), 8), stripePaint);
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 160, 520, 184), 6), stripePaint);
+                canvas.DrawRoundRect(new SKRoundRect(new SKRect(80, 210, 440, 234), 6), stripePaint);
+                using SKImage img = SKImage.FromBitmap(bmp);
+                using SKData encoded = img.Encode(SKEncodedImageFormat.Png, 95);
+                File.WriteAllBytes(samplePng, encoded.ToArray());
+            }
+
+            string sampleNote = Path.Combine(samplesDir, "Sample_Notes.txt");
+            if (!File.Exists(sampleNote))
+            {
+                File.WriteAllText(sampleNote, "SnapShelf demo — drag these files into another app, or try an offline action.");
+            }
+
+            AddPathItem(samplePng);
+            AddPathItem(sampleNote);
+            DismissOnboarding();
+            StatusMessage = "Demo ready — drag everything out, or try an offline action.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Could not create demo files: {ex.Message}";
+        }
+    }
+
+    private void SetLastActionSuccess(string message, string outputPath)
+    {
+        LastActionBannerMessage = message;
+        LastOutputPath = outputPath;
+        HasLastActionBanner = true;
+        Settings.CompletedActionCount++;
+        if (Settings.CompletedActionCount >= 5 && !Settings.HasPromptedForReview)
+        {
+            ShowReviewPromptBanner = true;
+        }
+        SaveState();
+    }
+
+    private void RefreshActionLabels()
+    {
+        int pdfEligible = ActiveShelf.Items.Count(i => (i.IsPdf || i.IsImage) && File.Exists(i.Value));
+        int imgCount = ActiveShelf.Items.Count(i => i.IsImage && File.Exists(i.Value));
+        int fileCount = ActiveShelf.Items.Count(i => (i.Kind == ShelfItemKind.File || i.Kind == ShelfItemKind.Screenshot) && File.Exists(i.Value));
+        int zipCount = ActiveShelf.Items.Count(i => i.IsLocalPath && (File.Exists(i.Value) || Directory.Exists(i.Value)));
+
+        PdfMergeLabel = pdfEligible > 0 ? $"PDF Merge ({pdfEligible})" : "PDF Merge";
+        ImageActionLabel = imgCount > 0 ? $"Convert images ({imgCount})" : "Convert images";
+        QrActionLabel = fileCount > 0 ? $"Phone drop ({fileCount})" : "Phone drop";
+        ZipActionLabel = zipCount > 0 ? $"Create ZIP ({zipCount})" : "Create ZIP";
     }
 
     private void RefreshActiveTabBadge()

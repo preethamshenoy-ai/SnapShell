@@ -21,6 +21,7 @@ public sealed class ShelfPersistenceServiceTests : IDisposable
 
         PersistedShelfState state = service.Load();
         Assert.Single(state.Shelves);
+        Assert.True(state.Settings.KeepShelfPinned);
 
         ShelfCollection projectShelf = new()
         {
@@ -78,6 +79,14 @@ public sealed class ShelfPersistenceServiceTests : IDisposable
         Assert.Empty(reloaded.Shelves[0].Items);
     }
 
+    [Fact]
+    public void Load_NewInstall_KeepsScreenshotAutoCatchOff()
+    {
+        // PRIVACY.md says screenshots are caught only after the user turns Auto-Catch on.
+        ShelfPersistenceService service = new(Path.Combine(_tempDir, "fresh.json"));
+
+        Assert.False(service.Load().Settings.AutoCatchScreenshotsEnabled);
+    }
 
     public void Dispose()
     {

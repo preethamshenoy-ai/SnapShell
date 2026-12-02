@@ -392,6 +392,29 @@ public sealed class WindowMessageHooks : IDisposable
         return (x, y);
     }
 
+    /// <summary>
+    /// Converts a size in effective (96 DPI) pixels to the physical pixels AppWindow expects,
+    /// capped so the window still fits the work area of the monitor under the cursor.
+    /// </summary>
+    public static (int Width, int Height) ScaleToPhysicalPixels(nint hwnd, int widthDip, int heightDip)
+    {
+        uint dpi = NativeMethods.GetDpiForWindow(hwnd);
+        double scale = dpi > 0 ? dpi / 96.0 : 1.0;
+        int width = (int)Math.Round(widthDip * scale);
+        int height = (int)Math.Round(heightDip * scale);
+
+        POINT pt = NativeMethods.GetCursorPos(out POINT cur) ? cur : new POINT { X = 400, Y = 300 };
+        nint monitor = NativeMethods.MonitorFromPoint(pt, NativeMethods.MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi = new() { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+        if (NativeMethods.GetMonitorInfoW(monitor, ref mi))
+        {
+            width = Math.Min(width, mi.rcWork.Right - mi.rcWork.Left - 24);
+            height = Math.Min(height, mi.rcWork.Bottom - mi.rcWork.Top - 24);
+        }
+
+        return (width, height);
+    }
+
     public void Dispose()
     {
         NativeMethods.UnregisterHotKey(_hwnd, HotkeyId);

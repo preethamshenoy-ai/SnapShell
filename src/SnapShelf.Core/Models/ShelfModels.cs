@@ -109,15 +109,20 @@ public sealed class AppSettings
     public bool ShakeToPopEnabled { get; set; } = true;
     public ShakeSensitivity ShakeSensitivity { get; set; } = ShakeSensitivity.Balanced;
     public bool GlobalHotkeyEnabled { get; set; } = true;
-    public bool AutoCatchScreenshotsEnabled { get; set; } = true;
+    // Opt-in: the privacy policy promises screenshots are caught only after the user turns this on.
+    public bool AutoCatchScreenshotsEnabled { get; set; }
     public bool WatchScreenshotsFolder { get; set; } = true;
     public bool WatchClipboardScreenshots { get; set; } = true;
     public ImageTargetFormat DefaultImageFormat { get; set; } = ImageTargetFormat.Jpg;
     public int DefaultImageQuality { get; set; } = 82;
     public bool StripExifByDefault { get; set; } = true;
     public string? CustomOutputDirectory { get; set; }
-    public bool KeepShelfPinned { get; set; }
+    // A drag target must stay above Explorer by default. Users can still unpin it explicitly.
+    public bool KeepShelfPinned { get; set; } = true;
     public bool DeveloperProPreviewUnlocked { get; set; }
+    public bool HasCompletedOnboarding { get; set; }
+    public int CompletedActionCount { get; set; }
+    public bool HasPromptedForReview { get; set; }
 }
 
 public sealed class PersistedShelfState

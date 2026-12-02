@@ -12,8 +12,8 @@ public sealed record ProPurchaseResult(bool Succeeded, string Message);
 /// </summary>
 public sealed class ProLicenseService
 {
-    // Replace with the actual Partner Center Add-on Store ID once reserved in Microsoft Partner Center.
-    public const string ProAddOnStoreId = "9NSNAPSHELFPR";
+    public const string AppStoreId = "9NZLWXRQ8WMB";
+    public const string ProAddOnStoreId = "9MWKBQ8GPK5B";
     public const string ProAddOnPriceLabel = "$2.99";
 
     private readonly AppSettings _settings;
@@ -24,7 +24,21 @@ public sealed class ProLicenseService
         _settings = settings;
     }
 
-    public bool IsProUnlocked => _storeLicenseOwned || _settings.DeveloperProPreviewUnlocked;
+    public bool IsProUnlocked =>
+#if DEBUG
+        _storeLicenseOwned || _settings.DeveloperProPreviewUnlocked;
+#else
+        _storeLicenseOwned;
+#endif
+
+    public bool IsDeveloperPreviewAvailable =>
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
+    public string LocalizedPriceLabel { get; private set; } = ProAddOnPriceLabel;
 
     public event Action? LicenseChanged;
 
@@ -35,10 +49,25 @@ public sealed class ProLicenseService
             StoreContext context = StoreContext.GetDefault();
             StoreAppLicense license = await context.GetAppLicenseAsync();
 
-            bool owned = false;
-            if (license.AddOnLicenses.TryGetValue(ProAddOnStoreId, out StoreLicense? addOn) && addOn.IsActive)
+            // AddOnLicenses is keyed by SKU Store ID ("9MWKBQ8GPK5B/000N"), not the product Store ID,
+            // so an exact lookup on ProAddOnStoreId never matches and a paid Pro unlock would be lost
+            // on the next launch. Match on the product prefix instead.
+            bool owned = license.AddOnLicenses.Any(entry =>
+                entry.Value.IsActive &&
+                (IsProAddOnSku(entry.Key) || IsProAddOnSku(entry.Value.SkuStoreId)));
+
+            try
             {
-                owned = true;
+                StoreProductQueryResult products = await context.GetAssociatedStoreProductsAsync(["Durable"]);
+                if (products.Products.TryGetValue(ProAddOnStoreId, out StoreProduct? proProduct) &&
+                    !string.IsNullOrWhiteSpace(proProduct.Price?.FormattedPrice))
+                {
+                    LocalizedPriceLabel = proProduct.Price.FormattedPrice;
+                }
+            }
+            catch
+            {
+                // Keep default $2.99 fallback label when offline or unpackaged
             }
 
             if (_storeLicenseOwned != owned)
@@ -49,7 +78,33 @@ public sealed class ProLicenseService
         }
         catch
         {
-            // Running unpackaged or offline without Store identity; keeps DeveloperProPreviewUnlocked state intact.
+            // Running unpackaged or offline without Store identity
+        }
+    }
+
+    public async Task<ProPurchaseResult> RestorePurchasesAsync()
+    {
+        await RefreshAsync().ConfigureAwait(false);
+        return IsProUnlocked
+            ? new ProPurchaseResult(true, "SnapShelf Pro license restored!")
+            : new ProPurchaseResult(false, "No active SnapShelf Pro license found on this Microsoft Account.");
+    }
+
+    public async Task<bool> RequestStoreReviewAsync(nint ownerWindowHandle)
+    {
+        try
+        {
+            StoreContext context = StoreContext.GetDefault();
+            if (ownerWindowHandle != 0)
+            {
+                InitializeWithWindow.Initialize(context, ownerWindowHandle);
+            }
+            StoreRateAndReviewResult result = await context.RequestRateAndReviewAppAsync();
+            return result.WasUpdated || result.Status == StoreRateAndReviewStatus.Succeeded;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -79,11 +134,24 @@ public sealed class ProLicenseService
         }
         catch (Exception ex)
         {
+            // The Developer Pro Preview toggle only exists in DEBUG builds, so only point to it there.
+            string hint = IsDeveloperPreviewAvailable
+                ? "You can toggle Developer Pro Preview in Settings for local testing."
+                : "Install SnapShelf from the Microsoft Store to purchase Pro.";
             return new ProPurchaseResult(
                 false,
-                $"Microsoft Store checkout requires MSIX Store association ({ex.GetType().Name}). You can toggle Developer Pro Preview in Settings for local testing.");
+                $"Microsoft Store checkout requires MSIX Store association ({ex.GetType().Name}). {hint}");
         }
     }
+
+    /// <summary>
+    /// True when a Store ID names the Pro add-on: either the product Store ID itself or one of its
+    /// SKU Store IDs, which have the form "&lt;product Store ID&gt;/&lt;4-character SKU ID&gt;".
+    /// </summary>
+    public static bool IsProAddOnSku(string? storeId) =>
+        !string.IsNullOrEmpty(storeId) &&
+        (storeId.Equals(ProAddOnStoreId, StringComparison.OrdinalIgnoreCase) ||
+         storeId.StartsWith(ProAddOnStoreId + "/", StringComparison.OrdinalIgnoreCase));
 
     public void SetDeveloperPreviewUnlocked(bool unlocked)
     {
@@ -94,20 +162,20 @@ public sealed class ProLicenseService
     public static (string Title, string Description) DescribeFeature(ProFeatureKind feature) => feature switch
     {
         ProFeatureKind.PdfMergeShrink => (
-            "1-Click Offline PDF Merge & Shrink",
-            "Merge PDFs and images locally in milliseconds or shrink existing PDFs without uploading sensitive files."),
+            "Merge or compress PDFs",
+            "Combine PDFs and images, or reduce a PDF's size, without uploading sensitive documents."),
         ProFeatureKind.ImageConvertExifStrip => (
-            "Batch Image Convert & EXIF Strip",
-            "Convert HEIC, PNG, BMP, or WebP to compressed JPG/PNG/WebP while stripping GPS and camera EXIF metadata."),
+            "Convert images privately",
+            "Convert HEIC, PNG, BMP, or WebP to JPG, PNG, or WebP and remove GPS and camera metadata."),
         ProFeatureKind.WifiQrPhoneDrop => (
-            "Local Wi-Fi QR Phone Drop",
-            "Spin up a private local HTTP drop endpoint and QR code to pull files straight to iPhone or Android over Wi-Fi."),
+            "Send files to your phone",
+            "Open a private, temporary download page for a phone on the same Wi-Fi—no cloud upload required."),
         ProFeatureKind.AutoCatchScreenshots => (
-            "Auto-Catch Windows Screenshots",
-            "Automatically catch Win+Shift+S and clipboard screenshots onto the shelf for instant compress or QR beaming."),
+            "Catch screenshots automatically",
+            "Place Windows and clipboard screenshots on the shelf, ready to convert, compress, or send."),
         ProFeatureKind.SmartZipPersistentShelves => (
-            "Smart ZIP & Persistent Project Shelves",
-            "Bundle scattered files into clean or AES-256 password-protected ZIPs and keep color-coded project shelves across restarts."),
+            "Create ZIPs and project shelves",
+            "Bundle scattered files into standard or AES-256 encrypted ZIPs and keep color-coded shelves across restarts."),
         _ => ("SnapShelf Pro", "Unlock all 5 local power engines forever for $2.99.")
     };
 }
