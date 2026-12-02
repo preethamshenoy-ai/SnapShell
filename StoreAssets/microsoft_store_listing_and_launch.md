@@ -58,7 +58,7 @@
   > • Auto-catch Windows screenshots
   > • Create standard or AES-256 encrypted ZIPs
   > • Keep color-coded project shelves across restarts
-- **Search Keywords (Partner Center allows 7):** `file shelf, drag and drop, pdf merge offline, exif remover, wifi file transfer, encrypted zip, windows 11 utility`
+- **Search Keywords (Partner Center allows 7):** `file shelf, drag and drop, pdf merge offline, exif remover, wifi file transfer, encrypted zip`. Do not use other products' titles, such as "Windows 11": Store policy 10.1.3 failed certification for `windows 11 utility`.
 
 ### Localized Store Titles & Taglines (Weeks 3–4 Organic SEO)
 - **German (de-DE):** `SnapShelf — Schwebende Aktions-Ablage & Offline-Datei-Engine` — *Schütteln Sie beim Ziehen einer Datei die Maus: PDFs lokal zusammenführen, EXIF entfernen, per WLAN-QR ans Handy senden.*

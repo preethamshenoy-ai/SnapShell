@@ -80,7 +80,7 @@ Until a dedicated GitHub Pages site is published, use the permanent public polic
 ### en-US listing to enter (after the package upload adds English)
 
 - **Short description:** Park files while you switch windows. Merge, compress, convert, ZIP, or send files over Wi-Fi without cloud uploads.
-- **Search terms (7 max):** `file shelf`, `drag and drop`, `pdf merge offline`, `exif remover`, `wifi file transfer`, `encrypted zip`, `windows 11 utility`
+- **Search terms (6 in use; 7 max):** `file shelf`, `drag and drop`, `pdf merge offline`, `exif remover`, `wifi file transfer`, `encrypted zip`. Store policy 10.1.3 forbids other products' titles as keywords, so `windows 11 utility` was removed after certification flagged it. Never use "Windows", "Windows 11" or any other product name in a keyword.
 - **Screenshots (1920 x 1080 PNG, in this order):** `StoreAssets/Screenshots/01-shelf-with-actions.png`, `02-summon-anywhere.png`, `03-pro-offline-toolkit.png`, `04-private-by-design.png`. Each is a capture of the SnapShelf window only, on a plain background.
 - **Description:** the playbook text, with "($2.99 once)" replaced by "(one-time purchase)" so the copy is accurate in every market's currency.
 
@@ -108,7 +108,7 @@ Partner Center limits this field to 500 characters. Submitted text (459 characte
 
 ## Current Status
 
-**The app is in certification with `1.0.1.0`** (resubmitted 30 November 2026). The original `1.0.0.0` certification was cancelled at Pre-processing so the `1.0.1.0` package, which has the Pro license fix, could replace it. All other sections are unchanged. Microsoft says certification usually takes a few hours and can take up to 3 business days. The app publishes automatically as soon as it passes.
+**The app is in certification with `1.0.1.0`** (resubmitted 3 December 2026). The 30 November submission failed certification on one listing issue: Store policy 10.1.3 flagged the search term `windows 11 utility` as another product's title. That keyword was removed, leaving six, and nothing else changed. Earlier, the original `1.0.0.0` certification was cancelled at Pre-processing so the `1.0.1.0` package, which has the Pro license fix, could replace it. Microsoft says certification usually takes a few hours and can take up to 3 business days. The app publishes automatically as soon as it passes.
 
 ## Release Blocker for Selling Pro: Ship 1.0.1.0 First
 
@@ -183,3 +183,6 @@ dotnet publish src/SnapShelf.App/SnapShelf.App.csproj -c Release -p:Platform=x64
 | 2026-11-30 | Publisher | App: Package upload | `SnapShelf.App_1.0.1.0_x64.msix` (105.9 MB, v1.0.1.0, X64) uploaded in place of `1.0.0.0`; **Validated**. |
 | 2026-11-30 | Claude | App: Packages device family | The upload had re-ticked "Let Microsoft decide" for future device families. Unticked it again (Windows 10/11 Desktop only) and saved; confirmed after a reload. All sections Complete. |
 | 2026-11-30 | Claude | App: Submitted for certification | At the publisher's request, resubmitted Submission 1 with `1.0.1.0`. Status is now **In certification**. |
+| 2026-12-03 | Claude | App: Certification result | **Failed** (report a1a708db). Only finding: policy 10.1.3 Search Terms, because `windows 11 utility` is another product's title. Package, capabilities, privacy and age rating raised no issues. |
+| 2026-12-03 | Claude | App: Store listing (en-US) | At the publisher's request, removed the `windows 11 utility` keyword, leaving six, and saved; confirmed after a reload. Clicking the chip's x only hides it, so it had to be deleted with Backspace in the Keywords box. |
+| 2026-12-03 | Claude | App: Resubmitted for certification | At the publisher's request. Status is **In certification**. |
